@@ -10,7 +10,7 @@ INSERT INTO roles (kode, nama) VALUES
  ('hakim','Hakim');
 
 -- Tempel hash hasil password_hash() di sini sebelum menjalankan seed.
-SET @pw = '__PASSWORD_HASH__';
+SET @pw = '$2y$10$Ehx55r30Y6PY.7TmUA/4QOwXj0ystDlkZRT5J6xUZvIjecem2v98i';
 
 INSERT INTO users (role_id, nama, email, password_hash, no_hp) VALUES
  (1, 'Siti Nur Aisyah',            'pemohon@sipendi.test', @pw, '081234567890'),
