@@ -17,6 +17,7 @@
         <a href="index.php?page=pkl">PKL / Magang</a>
         <a href="index.php?page=riset">Penelitian / Riset</a>
         <a href="index.php?page=skripsi">Skripsi</a>
+        <a href="index.php?page=narasumber">Narasumber</a>
     </nav>
     <div class="account">
         <?php if (Auth::user()): ?>
