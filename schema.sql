@@ -17,14 +17,6 @@ CREATE DATABASE IF NOT EXISTS sipendi
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE sipendi;
 
-SET FOREIGN_KEY_CHECKS = 0;
-DROP VIEW  IF EXISTS v_kuota_unit;
-DROP TABLE IF EXISTS notifikasi, riwayat_status, penugasan_hakim, penempatan,
-  verifikasi_hukum, pengajuan_dokumen, pengajuan_narasumber, pengajuan_skripsi,
-  pengajuan_pkl, pengajuan_peserta, pengajuan, informasi, kuota_unit,
-  hakim_bidang, hakim, bidang_hukum, unit_penempatan, profil_pemohon, users, roles;
-SET FOREIGN_KEY_CHECKS = 1;
-
 -- ---------------------------------------------------------------------
 -- 1. AKUN & ROLE
 -- ---------------------------------------------------------------------

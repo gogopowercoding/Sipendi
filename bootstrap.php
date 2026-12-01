@@ -4,8 +4,8 @@ declare(strict_types=1);
 session_start();
 date_default_timezone_set('Asia/Jakarta');
 
-define('BASE_PATH', dirname(__DIR__));
-define('UPLOAD_PATH', BASE_PATH . '/storage/uploads');
+define('BASE_PATH', __DIR__);
+define('UPLOAD_PATH', BASE_PATH . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads');
 
 // Muat .env sederhana
 $envFile = BASE_PATH . '/.env';

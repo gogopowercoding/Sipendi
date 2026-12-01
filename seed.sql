@@ -1,5 +1,6 @@
 -- Data awal SIPENDI. Jalankan SETELAH schema.sql
--- Semua akun demo memakai password:  password123   (ganti sebelum produksi!)
+-- Ganti placeholder di bawah dengan hash bcrypt dari password_hash() PHP sebelum dijalankan.
+-- Contoh: php -r "echo password_hash('kata-sandi-demo', PASSWORD_DEFAULT);"
 USE sipendi;
 
 INSERT INTO roles (kode, nama) VALUES
@@ -8,7 +9,7 @@ INSERT INTO roles (kode, nama) VALUES
  ('kesekretariatan','Kesekretariatan'),
  ('hakim','Hakim');
 
--- hash bcrypt untuk "password123"
+-- Tempel hash hasil password_hash() di sini sebelum menjalankan seed.
 SET @pw = '__PASSWORD_HASH__';
 
 INSERT INTO users (role_id, nama, email, password_hash, no_hp) VALUES
