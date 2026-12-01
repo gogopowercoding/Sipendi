@@ -19,8 +19,9 @@ PHP harus mengaktifkan ekstensi `pdo_mysql`. Folder `storage/uploads` digunakan 
 app/
   Controllers/
     Roles/                 # Controller terpisah untuk setiap role
-  Core/                    # Renderer view
+  Core/                    # Auth, database, helper, renderer, dan router
   Models/                  # Akses data dashboard
+  Services/                # Alur bisnis pengajuan
   Views/
     auth/
     home/
@@ -29,9 +30,8 @@ app/
       hukum/
       kesekretariatan/
       hakim/
-public/                    # Front controller
 assets/                    # CSS
-index.php                  # Entry point XAMPP
+index.php                  # Entry point publik XAMPP
 schema.sql                 # Skema MySQL
 ```
 
@@ -56,4 +56,4 @@ Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kem
 - `index.php?page=login` — Masuk
 - `index.php?page=dashboard` — Dashboard sesuai role akun
 
-Folder controller dan view role memisahkan area akses, sementara pengecekan role dilakukan pada tiap controller. Layanan pengajuan dan transisi status awal tersedia di `PengajuanService.php`, tetapi belum seluruhnya dihubungkan ke antarmuka.
+`index.php` sengaja tetap di root sebagai entry point publik Apache/XAMPP; file tersebut hanya memanggil bootstrap dan router. Komponen aplikasi berada di dalam `app/`. Folder controller dan view role memisahkan area akses, sementara pengecekan role dilakukan pada tiap controller. Layanan pengajuan dan transisi status awal tersedia di `app/Services/PengajuanService.php`, tetapi belum seluruhnya dihubungkan ke antarmuka.
