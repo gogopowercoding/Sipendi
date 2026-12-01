@@ -8,20 +8,22 @@
 </head>
 <body>
 <header class="site-header">
-    <a class="brand" href="index.php?page=home">SIPENDI</a>
-    <nav aria-label="Navigasi utama">
+    <a class="brand" href="index.php?page=home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigasi utama">
         <a href="index.php?page=home">Beranda</a>
         <a href="index.php?page=pkl">PKL / Magang</a>
         <a href="index.php?page=riset">Penelitian / Riset</a>
-        <a href="index.php?page=skripsi">Skripsi / Tugas Akhir</a>
-        <a href="index.php?page=narasumber">Narasumber</a>
+        <a href="index.php?page=skripsi">Skripsi</a>
     </nav>
     <div class="account">
         <?php if (Auth::user()): ?>
-            <a href="index.php?page=dashboard"><?= e(Auth::user()['nama']) ?></a>
+            <a class="account-name" href="index.php?page=dashboard"><?= e(Auth::user()['nama']) ?></a>
             <form method="post" action="index.php?page=logout">
                 <?= csrf_field() ?>
-                <button class="link-button" type="submit">Keluar</button>
+                <button class="button button-small button-quiet" type="submit">Keluar</button>
             </form>
         <?php else: ?>
             <a class="button button-small" href="index.php?page=login">Masuk</a>
@@ -35,6 +37,6 @@
     <?php endif; ?>
     <?= $content ?>
 </main>
-<footer class="site-footer">SIPENDI · Kerangka awal sistem informasi layanan peradilan</footer>
+<footer class="site-footer">SIPENDI · Pengadilan Negeri Yogyakarta</footer>
 </body>
 </html>
