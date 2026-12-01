@@ -51,6 +51,7 @@ Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kem
 
 - `index.php?page=home` — Beranda
 - `index.php?page=pkl` — PKL / Magang
+- `index.php?page=riset` — Penelitian / Riset
 - `index.php?page=skripsi` — Skripsi / Tugas Akhir
 - `index.php?page=narasumber` — Narasumber
 - `index.php?page=login` — Masuk

@@ -28,6 +28,28 @@ final class HomeController
                     ['title' => 'Pelaksanaan kegiatan', 'detail' => 'Peserta mengikuti kegiatan sesuai jadwal dan ketentuan yang diberikan.'],
                 ],
             ],
+            'riset' => [
+                'title' => 'Penelitian / Riset',
+                'description' => 'Dukung penelitian yang berkontribusi pada pengembangan pengetahuan dan peningkatan kualitas peradilan.',
+                'audience' => 'Mahasiswa, peneliti, dan institusi',
+                'summary' => 'Layanan informasi bagi pihak yang ingin melakukan penelitian di Pengadilan Negeri Yogyakarta melalui proses yang tertib.',
+                'preparations' => [
+                    'Surat permohonan penelitian dari institusi pendidikan atau lembaga.',
+                    'Proposal atau ringkasan penelitian yang menjelaskan topik dan tujuan.',
+                    'Surat pengantar dari fakultas atau instansi, jika diperlukan.',
+                    'Identitas peneliti atau mahasiswa.',
+                    'Kesediaan menaati tata tertib dan menjaga kerahasiaan data.',
+                    'Dokumen pendukung lain sesuai kebutuhan penelitian.',
+                ],
+                'steps' => [
+                    ['title' => 'Ajukan permohonan', 'detail' => 'Sampaikan tujuan, topik, jadwal, dan dokumen penelitian.'],
+                    ['title' => 'Verifikasi administrasi', 'detail' => 'Kelengkapan dan kesesuaian permohonan akan diperiksa.'],
+                    ['title' => 'Koordinasi jadwal', 'detail' => 'Jika disetujui, jadwal dan kebutuhan penelitian dikoordinasikan.'],
+                    ['title' => 'Pelaksanaan penelitian', 'detail' => 'Lakukan penelitian sesuai izin dan tata tertib yang berlaku.'],
+                    ['title' => 'Penyampaian hasil', 'detail' => 'Sampaikan laporan hasil apabila diminta dalam persetujuan.'],
+                    ['title' => 'Penelitian selesai', 'detail' => 'Akhiri kegiatan setelah seluruh ketentuan dipenuhi.'],
+                ],
+            ],
             'skripsi' => [
                 'title' => 'Skripsi / Tugas Akhir',
                 'description' => 'Dapatkan informasi untuk mengajukan penelitian atau pengumpulan data di lingkungan peradilan.',

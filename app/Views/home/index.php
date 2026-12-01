@@ -8,6 +8,7 @@
     <h2>Layanan</h2>
     <div class="cards">
         <a class="card" href="index.php?page=pkl"><h3>PKL / Magang</h3><p>Pengajuan kegiatan praktik kerja dan magang.</p></a>
+        <a class="card" href="index.php?page=riset"><h3>Penelitian / Riset</h3><p>Informasi penelitian di lingkungan Pengadilan Negeri Yogyakarta.</p></a>
         <a class="card" href="index.php?page=skripsi"><h3>Skripsi / Tugas Akhir</h3><p>Pengajuan penelitian dan permohonan data.</p></a>
         <a class="card" href="index.php?page=narasumber"><h3>Narasumber</h3><p>Permohonan hakim atau pegawai sebagai narasumber.</p></a>
     </div>

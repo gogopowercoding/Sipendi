@@ -12,6 +12,7 @@
     <nav aria-label="Navigasi utama">
         <a href="index.php?page=home">Beranda</a>
         <a href="index.php?page=pkl">PKL / Magang</a>
+        <a href="index.php?page=riset">Penelitian / Riset</a>
         <a href="index.php?page=skripsi">Skripsi / Tugas Akhir</a>
         <a href="index.php?page=narasumber">Narasumber</a>
     </nav>

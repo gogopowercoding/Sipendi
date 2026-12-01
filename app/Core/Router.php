@@ -12,6 +12,7 @@ final class Router
                 (new HomeController())->index();
                 return;
             case 'pkl':
+            case 'riset':
             case 'skripsi':
             case 'narasumber':
                 (new HomeController())->layanan($page);
