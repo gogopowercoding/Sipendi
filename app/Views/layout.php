@@ -6,7 +6,15 @@
     <title><?= e($title ?? 'SIPENDI') ?> | SIPENDI</title>
     <link rel="stylesheet" href="assets/app.css">
 </head>
-<body>
+<?php $hakimDashboard = Auth::role() === 'hakim' && (($_GET['page'] ?? 'home') === 'dashboard'); ?>
+<body<?= $hakimDashboard ? ' class="hakim-layout"' : '' ?>>
+<?php if ($hakimDashboard): ?>
+    <?php $notice = flash(); ?>
+    <?php if ($notice): ?>
+        <div class="notice hakim-notice <?= e($notice['type']) ?>" role="status"><?= e($notice['msg']) ?></div>
+    <?php endif; ?>
+    <?= $content ?>
+<?php else: ?>
 <header class="site-header">
     <a class="brand" href="index.php?page=home">
         <span class="brand-mark" aria-hidden="true">S</span>
@@ -39,5 +47,6 @@
     <?= $content ?>
 </main>
 <footer class="site-footer">SIPENDI · Pengadilan Negeri Yogyakarta</footer>
+<?php endif; ?>
 </body>
 </html>
