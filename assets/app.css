@@ -229,70 +229,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .form input, .form select, .form textarea { padding: 12px; border-radius: 8px; }
 .site-footer { border-color: #e8ece5; background: white; font-size: .87rem; }
 .notice { border: 1px solid #d1e6d5; border-radius: 9px; background: #edf7ee; }
-.notice.error { border-color: #f1d0cd; }
-<<<<<<< HEAD
-/* Hakim specific styles */
-body.hakim-layout { background: #f4f7f6; }
-.hakim-layout .site-header, .hakim-layout .container, .hakim-layout .site-footer { display: none; }
-.hakim-notice { position: fixed; z-index: 20; right: 20px; top: 20px; }
-.hakim-shell { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 100vh; font-size: 13px; }
-.hakim-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(180deg, #073f37 0%, #06382f 67%, #052d27 100%); color: white; }
-.hakim-brand { display: flex; align-items: center; gap: 9px; min-height: 82px; padding: 13px 14px; background: #fff; color: var(--ink); }
-.hakim-brand:hover { color: var(--ink); }
-.hakim-brand-mark { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border: 2px solid #d6a838; border-radius: 50%; background: #073f37; color: #f1cc68; font-family: Georgia, serif; font-size: 23px; }
-.hakim-brand strong { display: block; font-size: 17px; line-height: 1; letter-spacing: .08em; }
-.hakim-brand small { display: block; margin-top: 5px; color: #4e645f; font-size: 7.5px; line-height: 1.25; }
-.hakim-menu { display: flex; flex: 1; flex-direction: column; gap: 2px; padding: 14px 8px; }
-.hakim-menu a { position: relative; display: grid; grid-template-columns: 27px 1fr auto; align-items: center; min-height: 43px; padding: 7px 10px; border-radius: 7px; color: #eff7f3; }
-.hakim-menu a:hover { background: #ffffff12; color: white; }
-.hakim-menu a.active { background: #fff4c9; color: #173b36; }
-.hakim-menu a span { width: 22px; font-size: 20px; text-align: center; }
-.hakim-menu a b { font-size: 12px; font-weight: 700; }
-.hakim-menu a i { font-size: 20px; font-style: normal; }
-.hakim-menu a em { display: grid; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: #ee5454; color: white; font-size: 9px; font-style: normal; }
-.hakim-sidebar-quote { position: relative; min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end; padding: 34px 16px 20px; border-top: 1px solid #ffffff16; text-align: center; }
-.hakim-sidebar-quote::before { position: absolute; top: 12px; right: 42px; width: 70px; height: 70px; border: 1px solid #dfbd6155; border-radius: 50%; content: ""; box-shadow: 0 0 0 11px #dfbd610d; }
-.hakim-sidebar-quote strong { position: relative; font-family: Georgia, serif; font-size: 13px; line-height: 1.5; }
-.hakim-sidebar-quote span { position: relative; margin-top: 5px; color: #d4e5df; font-family: Georgia, serif; font-size: 11px; }
-.hakim-main { min-width: 0; background: #f7f9f8; }
-.hakim-topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid #edf0ee; background: #fff; }
-.hakim-account { display: flex; align-items: center; gap: 10px; }
-.hakim-search { width: 170px; height: 38px; border: 1px solid #dfe6e3; border-radius: 19px; background: #fff; color: #7b8985; text-align: left; }
-.hakim-search span { margin-left: 5px; font-size: 11px; }
-.hakim-bell { position: relative; border: 0; background: transparent; font-size: 20px; }
-.hakim-bell b { position: absolute; top: -5px; right: -2px; display: grid; width: 16px; height: 16px; place-items: center; border-radius: 50%; background: #eb5555; color: white; font-size: 9px; }
-.hakim-avatar { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: #dbe8e4; color: #28584e; font-size: 11px; font-weight: 800; }
-.hakim-user { display: flex; flex-direction: column; min-width: 190px; line-height: 1.25; }
-.hakim-user strong { font-size: 12px; }
-.hakim-user small { color: #7b8985; font-size: 9px; }
-.hakim-logout { border: 0; background: transparent; color: #65756f; }
-.hakim-banner { position: relative; height: 170px; margin: 0; overflow: hidden; display: flex; align-items: center; padding: 24px 34px; background: linear-gradient(100deg, #dff1ed 0%, #e9f3e9 54%, #b8d9d1 100%); }
-.hakim-banner::after { position: absolute; inset: 0; background: radial-gradient(circle at 82% 25%, #fff9c5 0, transparent 20%), linear-gradient(90deg, transparent 60%, #ffffff55); content: ""; }
-.hakim-banner > div:first-child { position: relative; z-index: 2; }
-.hakim-banner p { margin: 0; color: #52635f; font-size: 12px; }
-.hakim-banner h1 { margin: 2px 0 0; color: #135047; font-family: Georgia, serif; font-size: 28px; line-height: 1.15; }
-.hakim-banner span { display: block; color: #31564f; font-size: 12px; font-weight: 700; }
-.hakim-banner em { display: block; margin-top: 8px; color: #52635f; font-family: Georgia, serif; font-size: 10px; }
-.banner-art { position: absolute; z-index: 1; right: 15%; bottom: -20px; width: 430px; height: 180px; border-radius: 50% 50% 0 0; background: #f0cf74; clip-path: polygon(0 100%, 0 48%, 12% 48%, 15% 30%, 28% 30%, 31% 48%, 65% 48%, 68% 22%, 82% 22%, 85% 48%, 100% 48%, 100% 100%); opacity: .32; }
-.banner-art .building { position: absolute; right: 85px; bottom: 20px; color: #214b43; font-size: 80px; }
-.hakim-metrics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 12px 18px 14px; }
-.hakim-metric { min-width: 0; height: 76px; display: grid; grid-template-columns: 46px 1fr 18px; align-items: center; padding: 10px; border: 1px solid #edf0ee; border-radius: 8px; background: #fff; color: var(--ink); box-shadow: 0 3px 10px #1e4b3e08; }
-.hakim-metric:hover { color: var(--ink); transform: translateY(-2px); box-shadow: 0 8px 16px #1e4b3e12; }
-.metric-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; font-size: 17px; }
-.metric-icon.green { background: #e3f0e8; color: #17815e; }.metric-icon.gold { background: #fff1d3; color: #b28a32; }.metric-icon.blue { background: #e3ebfb; color: #567bd2; }.metric-icon.red { background: #f9e5e5; color: #df6262; }.metric-icon.purple { background: #eee4fa; color: #8658ca; }
-.hakim-metric span { display: flex; align-items: center; gap: 7px; line-height: 1.15; }.hakim-metric span strong { font-size: 20px; }.hakim-metric span small { color: #536560; font-size: 10px; }.hakim-metric i { color: #536560; font-size: 20px; font-style: normal; }
-.hakim-grid { display: grid; grid-template-columns: minmax(0, 2fr) 330px; gap: 12px; padding: 0 18px 12px; }
-.hakim-panel { border: 1px solid #edf0ee; border-radius: 8px; background: #fff; box-shadow: 0 3px 10px #1e4b3e08; }
-.panel-heading { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid #f0f2f1; }.panel-heading h2 { margin: 0; color: #52635f; font-size: 12px; }.panel-heading h2 span { margin-left: 5px; color: #1e3d36; }.panel-heading a { color: #3378d7; font-size: 9px; font-weight: 700; }.panel-heading a b { font-size: 16px; }
-.schedule-tabs { display: flex; gap: 5px; padding: 8px 12px; }.schedule-tabs button { height: 28px; padding: 0 12px; border: 0; border-radius: 5px; background: #f5f7f6; color: #6d7a76; font-size: 9px; }.schedule-tabs button.active { background: #eef5e9; color: #315b52; }
-.schedule-list { padding: 0 10px 7px; }.schedule-row { min-height: 53px; display: grid; grid-template-columns: 48px 1fr 110px 18px; align-items: center; border-top: 1px solid #eef1ef; }.schedule-row time { display: flex; flex-direction: column; text-align: center; line-height: 1.05; }.schedule-row time b { color: #173b36; font-size: 14px; }.schedule-row time small { color: #df4d4d; font-size: 8px; }.schedule-row > span { display: flex; flex-direction: column; }.schedule-row > span b { font-size: 10px; }.schedule-row > span small { color: #74817d; font-size: 8px; }.schedule-row em { justify-self: end; padding: 3px 8px; border-radius: 10px; background: #e4eee9; color: #4d776a; font-size: 8px; font-style: normal; }.schedule-row em.done { background: #ebf0ed; }.schedule-row em.confirm { background: #e1ebf8; color: #4675bb; }.schedule-row em.cancel { background: #f8dede; color: #cc6060; }.schedule-row i { color: #75827e; font-style: normal; text-align: right; }
-.calendar { padding-bottom: 8px; }.calendar-head { height: 38px; display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; text-align: center; }.calendar-head b { color: #76837f; }.calendar-head strong { font-size: 10px; }.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 10px; text-align: center; }.calendar-grid span { height: 25px; display: grid; place-items: center; border-radius: 50%; font-size: 8px; }.calendar-grid .dow { height: 22px; color: #83908c; font-size: 8px; }.calendar-grid .today { background: #7557d7; color: white; }.calendar-grid .has-event { color: #b57a18; font-weight: 800; }.calendar-events { margin: 5px 10px 0; }.calendar-events > strong { display: block; margin-bottom: 4px; color: #52635f; font-size: 8px; }.calendar-events p { display: flex; align-items: center; gap: 7px; margin: 3px 0; }.dot { width: 7px; height: 7px; border-radius: 50%; }.gold-dot { background: #eab94e; }.purple-dot { background: #7557d7; }.calendar-events p span { display: flex; flex-direction: column; }.calendar-events p b { font-size: 8px; }.calendar-events p small { color: #76847f; font-size: 7px; }
-.hakim-bottom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 18px 12px; }.mini-panel { min-width: 0; }.mini-panel .panel-heading { height: 38px; }.reminder-row { min-height: 42px; display: flex; flex-direction: column; justify-content: center; padding: 5px 14px; border-bottom: 1px solid #f1f3f2; }.reminder-row b { font-size: 9px; }.reminder-row span { color: #74817d; font-size: 8px; }.document-row { height: 38px; display: grid; grid-template-columns: 1fr 62px 18px; align-items: center; padding: 0 10px; border-bottom: 1px solid #f1f3f2; }.document-row b { overflow: hidden; color: #315249; font-size: 8.5px; text-overflow: ellipsis; white-space: nowrap; }.document-row small { color: #74817d; font-size: 7.5px; }.document-row i { color: #1b6ad2; font-size: 13px; font-style: normal; }
-.message-panel { margin: 0 18px 18px; }.message-row { min-height: 50px; display: grid; grid-template-columns: 30px 160px 1fr 42px 44px; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #f1f3f2; }.student { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: white; font-size: 9px; }.red-student { background: #df5d70; }.blue-student { background: #4d76c9; }.message-row > span { display: flex; flex-direction: column; }.message-row strong { font-size: 8.5px; }.message-row span small { color: #74817d; font-size: 7.5px; }.message-row em { overflow: hidden; color: #74817d; font-size: 7.5px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }.message-row time { color: #74817d; font-size: 7.5px; }.message-row button { height: 24px; border: 0; border-radius: 12px; background: #f1d3d1; color: #c95b57; font-size: 8px; }
-@media (max-width: 1100px) { .hakim-shell { grid-template-columns: 180px minmax(0, 1fr); }.hakim-metrics { grid-template-columns: repeat(3, 1fr); }.hakim-grid { grid-template-columns: minmax(0, 1fr) 290px; }.hakim-user { min-width: 150px; }.hakim-search { display: none; } }
-@media (max-width: 820px) { .hakim-shell { display: block; }.hakim-sidebar { position: relative; width: 100%; height: auto; }.hakim-brand { min-height: 70px; }.hakim-menu { display: grid; grid-template-columns: repeat(3, 1fr); }.hakim-menu a { min-height: 38px; }.hakim-sidebar-quote { display: none; }.hakim-topbar { height: 64px; }.hakim-banner { height: 150px; }.hakim-metrics { grid-template-columns: repeat(2, 1fr); }.hakim-grid { grid-template-columns: 1fr; }.hakim-bottom { grid-template-columns: 1fr; }.message-row { grid-template-columns: 30px 150px 1fr 40px 44px; } }
-@media (max-width: 560px) { .hakim-menu { grid-template-columns: repeat(2, 1fr); }.hakim-account { width: 100%; justify-content: flex-end; }.hakim-user { display: none; }.hakim-banner { padding: 20px; }.hakim-banner h1 { font-size: 21px; }.hakim-metrics { grid-template-columns: 1fr 1fr; }.hakim-metric { grid-template-columns: 40px 1fr 12px; }.hakim-grid, .hakim-bottom { padding-left: 10px; padding-right: 10px; }.schedule-row { grid-template-columns: 42px 1fr 18px; }.schedule-row em { display: none; }.message-panel { margin-left: 10px; margin-right: 10px; }.message-row { grid-template-columns: 30px 1fr 44px; }.message-row em, .message-row time { display: none; } }
-=======
 .auth-switch { margin: 18px 0 0; color: var(--muted); text-align: center; }
 .auth-switch a { font-weight: 700; }
 .register-page { max-width: 720px; }
@@ -423,8 +359,6 @@ body.hakim-layout { background: #f4f7f6; }
     .pkl-calendar-day { min-height: 58px; padding: 5px 4px; }
     .pkl-calendar-marker { font-size: .58rem; }
 }
-<<<<<<< HEAD
-
 .secretariat-dashboard-page { background: #f3f6f4; }
 .secretariat-topbar { position: sticky; top: 0; z-index: 5; display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 24px; padding: 10px clamp(20px, 3vw, 46px); border-bottom: 1px solid #e8eee9; background: #fff; box-shadow: 0 3px 14px #183a3010; }
 .secretariat-topnav { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 32px); }
@@ -584,6 +518,3 @@ body.hakim-layout { background: #f4f7f6; }
     .secretariat-panel { padding: 14px 12px; }
     .secretariat-table { min-width: 540px; }
 }
-=======
->>>>>>> 43e6e6434e3d8a6ff0f8668e7ed5f73ff20bbd0d
->>>>>>> 1a5e3417e780ebf9d0ed8c9efb59e6a3ef180b15

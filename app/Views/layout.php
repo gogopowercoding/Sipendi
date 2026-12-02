@@ -6,8 +6,12 @@
     <title><?= e($title ?? 'SIPENDI') ?> | SIPENDI</title>
     <link rel="stylesheet" href="assets/app.css">
 </head>
-<?php $isKesekretariatanDashboard = Auth::role() === 'kesekretariatan' && ($title ?? '') === 'Dashboard Kesekretariatan'; ?>
-<body class="<?= $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : '' ?>">
+<?php
+$isKesekretariatanDashboard = Auth::role() === 'kesekretariatan' && ($title ?? '') === 'Dashboard Kesekretariatan';
+$isHakimDashboard = Auth::role() === 'hakim' && ($title ?? '') === 'Dashboard Hakim';
+$bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHakimDashboard ? 'hakim-layout' : '');
+?>
+<body class="<?= e($bodyClass) ?>">
 <?php if ($isKesekretariatanDashboard): ?>
 <header class="secretariat-topbar">
     <a class="brand" href="index.php?page=home">
@@ -52,6 +56,12 @@
         <?= $content ?>
     </main>
 </div>
+<?php elseif ($isHakimDashboard): ?>
+    <?php $notice = flash(); ?>
+    <?php if ($notice): ?>
+        <div class="notice hakim-notice <?= e($notice['type']) ?>" role="status"><?= e($notice['msg']) ?></div>
+    <?php endif; ?>
+    <?= $content ?>
 <?php else: ?>
 <header class="site-header">
     <a class="brand" href="index.php?page=home">
