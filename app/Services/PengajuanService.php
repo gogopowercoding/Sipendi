@@ -29,13 +29,14 @@ final class PengajuanService
      * @param array $detail kolom tabel anak sesuai jenis (pengajuan_pkl / _skripsi / _narasumber)
      * @param array $peserta daftar anggota rombongan [['nama'=>..,'no_identitas'=>..], ...]
      */
-    public static function ajukan(int $pemohonId, string $jenis, array $data, array $detail = [], array $peserta = []): int
+    public static function ajukan(int $pemohonId, string $jenis, array $data, array $detail = [], array $peserta = [], array $dokumen = []): int
     {
         if (!isset(self::PREFIX[$jenis])) throw new InvalidArgumentException('Jenis tidak dikenal.');
         if ($data['tgl_selesai'] < $data['tgl_mulai']) throw new DomainException('Tanggal selesai harus setelah tanggal mulai.');
 
         $pdo = Database::pdo();
         $pdo->beginTransaction();
+        $filePaths = [];
         try {
             $id = Database::insert(
                 'INSERT INTO pengajuan (nomor_pengajuan, pemohon_id, jenis, instansi_asal, judul, tgl_mulai, tgl_selesai,
@@ -51,6 +52,10 @@ final class PengajuanService
                 Database::run('INSERT INTO pengajuan_peserta (pengajuan_id, nama, no_identitas, program_studi, no_hp) VALUES (?,?,?,?,?)',
                     [$id, $p['nama'], $p['no_identitas'], $p['program_studi'] ?? null, $p['no_hp'] ?? null]);
             }
+            foreach ($dokumen as $dok) {
+                $stored = self::simpanDokumenKePenyimpanan($id, $dok['jenis'], $dok['file'], $pemohonId);
+                $filePaths[] = $stored['path'];
+            }
 
             self::catatRiwayat($id, null, 'menunggu_verifikasi', $pemohonId, 'Pengajuan dikirim');
             self::notifRole('hukum', $id, 'Pengajuan baru', self::JENIS($jenis) . ' menunggu verifikasi.');
@@ -58,6 +63,11 @@ final class PengajuanService
             return $id;
         } catch (Throwable $e) {
             $pdo->rollBack();
+            foreach ($filePaths as $path) {
+                if (is_file($path) && !unlink($path)) {
+                    error_log('Gagal menghapus dokumen pengajuan yang transaksinya dibatalkan: ' . $path);
+                }
+            }
             throw $e;
         }
     }
@@ -65,20 +75,41 @@ final class PengajuanService
     /** Simpan file (PDF/gambar, maks 5 MB) ke storage/uploads dan catat metadatanya. */
     public static function simpanDokumen(int $pengajuanId, string $jenis, array $file, int $userId): int
     {
+        return self::simpanDokumenKePenyimpanan($pengajuanId, $jenis, $file, $userId)['id'];
+    }
+
+    private static function simpanDokumenKePenyimpanan(int $pengajuanId, string $jenis, array $file, int $userId): array
+    {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) throw new DomainException('Upload file gagal.');
-        if ($file['size'] > 5 * 1024 * 1024) throw new DomainException('Ukuran file maksimal 5 MB.');
+        if (($file['size'] ?? 0) > 5 * 1024 * 1024) throw new DomainException('Ukuran file maksimal 5 MB.');
+        if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+            throw new DomainException('File yang diunggah tidak valid.');
+        }
 
         $mime = mime_content_type($file['tmp_name']);
         $ext  = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'][$mime] ?? null;
         if (!$ext) throw new DomainException('Format file harus PDF, JPG, atau PNG.');
 
+        if (!is_dir(UPLOAD_PATH) && !mkdir(UPLOAD_PATH, 0750, true) && !is_dir(UPLOAD_PATH)) {
+            throw new RuntimeException('Folder penyimpanan dokumen tidak dapat dibuat.');
+        }
         $nama = bin2hex(random_bytes(16)) . '.' . $ext;
-        if (!move_uploaded_file($file['tmp_name'], UPLOAD_PATH . '/' . $nama)) throw new RuntimeException('Gagal menyimpan file.');
+        $path = UPLOAD_PATH . DIRECTORY_SEPARATOR . $nama;
+        if (!move_uploaded_file($file['tmp_name'], $path)) throw new RuntimeException('Gagal menyimpan file.');
 
-        return Database::insert(
-            'INSERT INTO pengajuan_dokumen (pengajuan_id, jenis, nama_asli, path, mime, ukuran_byte, diunggah_oleh) VALUES (?,?,?,?,?,?,?)',
-            [$pengajuanId, $jenis, mb_substr($file['name'], 0, 255), $nama, $mime, (int) $file['size'], $userId]
-        );
+        try {
+            $id = Database::insert(
+                'INSERT INTO pengajuan_dokumen (pengajuan_id, jenis, nama_asli, path, mime, ukuran_byte, diunggah_oleh) VALUES (?,?,?,?,?,?,?)',
+                [$pengajuanId, $jenis, mb_substr($file['name'], 0, 255), $nama, $mime, (int) $file['size'], $userId]
+            );
+        } catch (Throwable $e) {
+            if (is_file($path) && !unlink($path)) {
+                error_log('Gagal menghapus dokumen yang metadata-nya tidak tersimpan: ' . $path);
+            }
+            throw $e;
+        }
+
+        return ['id' => $id, 'path' => $path];
     }
 
     // ------------------------------------------------------------------
@@ -115,6 +146,7 @@ final class PengajuanService
     {
         $alokasi = array_filter(array_map('intval', $alokasi), fn ($n) => $n > 0);
         if (!$alokasi) throw new DomainException('Pilih minimal satu unit.');
+        ksort($alokasi, SORT_NUMERIC);
 
         self::transaksi(function () use ($id, $petugasId, $alokasi, $catatan) {
             $pj = self::kunci($id);
@@ -124,6 +156,7 @@ final class PengajuanService
                 throw new DomainException('Total alokasi (' . array_sum($alokasi) . ') harus sama dengan jumlah peserta (' . $pj['jumlah_peserta'] . ').');
             }
 
+            self::kunciKuota($alokasi, $pj['tgl_mulai'], $pj['tgl_selesai']);
             foreach ($alokasi as $unitId => $jumlah) {
                 self::pastikanKuota((int) $unitId, $jumlah, $pj['tgl_mulai'], $pj['tgl_selesai']);
                 Database::run(
@@ -232,6 +265,24 @@ final class PengajuanService
             $k = Database::one('SELECT unit, sisa FROM v_kuota_unit WHERE unit_id = ? AND periode = ?', [$unitId, $bulan->format('Y-m-01')]);
             if (!$k) throw new DomainException('Kuota unit belum diatur untuk ' . $bulan->format('m/Y') . '.');
             if ((int) $k['sisa'] < $jumlah) throw new DomainException("Kuota unit {$k['unit']} tidak cukup pada " . $bulan->format('m/Y') . " (sisa {$k['sisa']}).");
+        }
+    }
+
+    /** Serialize placements by unit/month before reading the aggregated quota view. */
+    private static function kunciKuota(array $alokasi, string $mulai, string $selesai): void
+    {
+        $awal = new DateTimeImmutable(substr($mulai, 0, 7) . '-01');
+        $akhir = new DateTimeImmutable(substr($selesai, 0, 7) . '-01');
+        foreach (array_keys($alokasi) as $unitId) {
+            for ($bulan = $awal; $bulan <= $akhir; $bulan = $bulan->modify('+1 month')) {
+                $kuota = Database::one(
+                    'SELECT id FROM kuota_unit WHERE unit_id = ? AND periode = ? FOR UPDATE',
+                    [$unitId, $bulan->format('Y-m-01')]
+                );
+                if (!$kuota) {
+                    throw new DomainException('Kuota unit belum diatur untuk ' . $bulan->format('m/Y') . '.');
+                }
+            }
         }
     }
 
