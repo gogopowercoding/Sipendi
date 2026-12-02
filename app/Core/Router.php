@@ -12,6 +12,8 @@ final class Router
                 (new HomeController())->index();
                 return;
             case 'pkl':
+                (new PklController())->index();
+                return;
             case 'riset':
             case 'skripsi':
             case 'narasumber':
@@ -19,6 +21,9 @@ final class Router
                 return;
             case 'login':
                 (new AuthController())->login();
+                return;
+            case 'register':
+                (new AuthController())->register();
                 return;
             case 'logout':
                 (new AuthController())->logout();

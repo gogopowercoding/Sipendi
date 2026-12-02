@@ -1,6 +1,6 @@
 # SIPENDI — kerangka awal
 
-Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Fokus awalnya adalah struktur database, autentikasi dasar, dashboard, dan pemisahan area berdasarkan role. Form pengajuan lengkap, unggah dokumen, pengelolaan kuota, dan halaman operasional masih menjadi tahap berikutnya.
+Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Fokus awalnya adalah struktur database, autentikasi dasar, dashboard, dan pemisahan area berdasarkan role. Layanan PKL/Magang menyediakan informasi, kuota bulanan, formulir pengajuan daring, unggah surat pengantar, serta pemantauan status. Pengelolaan kuota dan halaman operasional petugas masih menjadi tahap berikutnya.
 
 ## Menjalankan di XAMPP
 
@@ -55,6 +55,9 @@ Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kem
 - `index.php?page=skripsi` — Skripsi / Tugas Akhir
 - `index.php?page=narasumber` — Narasumber
 - `index.php?page=login` — Masuk
+- `index.php?page=register` — Buat akun pemohon
 - `index.php?page=dashboard` — Dashboard sesuai role akun
 
-`index.php` sengaja tetap di root sebagai entry point publik Apache/XAMPP; file tersebut hanya memanggil bootstrap dan router. Komponen aplikasi berada di dalam `app/`. Folder controller dan view role memisahkan area akses, sementara pengecekan role dilakukan pada tiap controller. Layanan pengajuan dan transisi status awal tersedia di `app/Services/PengajuanService.php`, tetapi belum seluruhnya dihubungkan ke antarmuka.
+Halaman PKL/Magang menghubungkan menu informasi, kuota bulanan, kalender jadwal penempatan, persyaratan, formulir, alur proses, peserta aktif, panduan, dan FAQ. Kalender menandai rentang penempatan aktif; kapasitas kuota tetap dihitung per unit per bulan. Pengajuan yang menunggu belum memakai kuota, sedangkan penempatan yang sudah ditetapkan memakai kapasitasnya. Beberapa universitas boleh memiliki jadwal di tanggal yang sama selama kuota mencukupi. Pengajuan memerlukan akun pemohon dengan profil terisi dan surat pengantar PDF/JPG/PNG maksimal 5 MB.
+
+`index.php` sengaja tetap di root sebagai entry point publik Apache/XAMPP; file tersebut hanya memanggil bootstrap dan router. Komponen aplikasi berada di dalam `app/`. Folder controller dan view role memisahkan area akses, sementara pengecekan role dilakukan pada tiap controller. Layanan pengajuan dan transisi status tersedia di `app/Services/PengajuanService.php`; antarmuka pengajuan daring saat ini tersedia untuk PKL/Magang.
