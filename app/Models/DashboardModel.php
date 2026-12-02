@@ -132,4 +132,30 @@ final class DashboardModel
             'narasumber' => (int) ($row['narasumber'] ?? 0),
         ];
     }
+
+    public static function antreanHukum(): array
+    {
+        return Database::all(
+            "SELECT pj.id, pj.nomor_pengajuan, pj.jenis, pj.instansi_asal, pj.judul,
+                    pj.tgl_mulai, pj.tgl_selesai, pj.jumlah_peserta, pj.status,
+                    COALESCE(t.nama, u.nama, pj.instansi_asal) AS nama_pemohon,
+                    COALESCE(t.email, u.email) AS email_pemohon
+             FROM pengajuan pj
+             LEFT JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
+             LEFT JOIN users u ON u.id = pj.pemohon_id
+             WHERE pj.status IN ('menunggu_verifikasi', 'dalam_proses')
+             ORDER BY pj.diajukan_at ASC, pj.id ASC"
+        );
+    }
+
+    public static function dokumenAntreanHukum(): array
+    {
+        return Database::all(
+            "SELECT d.id, d.pengajuan_id, d.nama_asli, d.mime
+             FROM pengajuan_dokumen d
+             JOIN pengajuan pj ON pj.id = d.pengajuan_id
+             WHERE pj.status IN ('menunggu_verifikasi', 'dalam_proses')
+             ORDER BY d.created_at, d.id"
+        );
+    }
 }

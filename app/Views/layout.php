@@ -83,7 +83,7 @@ $bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHa
                 <button class="button button-small button-quiet" type="submit">Keluar</button>
             </form>
         <?php else: ?>
-            <a class="button button-small button-outline" href="index.php?page=register">Daftar</a>
+            <a class="button button-small button-outline" href="index.php?page=cek-pengajuan">Cek Status</a>
             <a class="button button-small" href="index.php?page=login">Masuk</a>
         <?php endif; ?>
     </div>

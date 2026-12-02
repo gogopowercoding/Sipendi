@@ -112,7 +112,7 @@ CREATE TABLE hakim_bidang (
 CREATE TABLE pengajuan (
   id               INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   nomor_pengajuan  VARCHAR(30) NOT NULL UNIQUE COMMENT 'mis. PKL/2026/12/0001',
-  pemohon_id       INT UNSIGNED NOT NULL,
+  pemohon_id       INT UNSIGNED NULL COMMENT 'NULL selama pengajuan tamu belum diklaim',
   jenis            ENUM('pkl_magang','skripsi_ta','narasumber') NOT NULL,
   instansi_asal    VARCHAR(150) NOT NULL,
   judul            VARCHAR(255) NOT NULL COMMENT 'judul kegiatan / skripsi / tema',
@@ -131,6 +131,24 @@ CREATE TABLE pengajuan (
   INDEX idx_pj_status_jenis (status, jenis),
   INDEX idx_pj_pemohon (pemohon_id),
   INDEX idx_pj_tgl (tgl_mulai, tgl_selesai)
+) ENGINE=InnoDB;
+
+-- Data pemohon tamu; dipindahkan ke users/profil_pemohon setelah pengajuan disetujui.
+CREATE TABLE pengajuan_pemohon_tamu (
+  pengajuan_id   INT UNSIGNED PRIMARY KEY,
+  nama           VARCHAR(150) NOT NULL,
+  email          VARCHAR(150) NOT NULL,
+  no_hp          VARCHAR(20) NULL,
+  jenis_pemohon  ENUM('mahasiswa','siswa','umum') NOT NULL,
+  no_identitas   VARCHAR(30) NOT NULL,
+  institusi      VARCHAR(150) NOT NULL,
+  fakultas       VARCHAR(100) NULL,
+  program_studi  VARCHAR(100) NULL,
+  semester       TINYINT UNSIGNED NULL,
+  alamat         TEXT NULL,
+  kode_akses_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_pjt_pj FOREIGN KEY (pengajuan_id) REFERENCES pengajuan(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Anggota rombongan (PKL berkelompok, mis. 8 mahasiswa).
@@ -189,7 +207,7 @@ CREATE TABLE pengajuan_dokumen (
   path          VARCHAR(255) NOT NULL COMMENT 'relatif terhadap storage/uploads',
   mime          VARCHAR(100) NOT NULL,
   ukuran_byte   INT UNSIGNED NOT NULL,
-  diunggah_oleh INT UNSIGNED NOT NULL,
+  diunggah_oleh INT UNSIGNED NULL,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_pd_pj   FOREIGN KEY (pengajuan_id)  REFERENCES pengajuan(id) ON DELETE CASCADE,
   CONSTRAINT fk_pd_user FOREIGN KEY (diunggah_oleh) REFERENCES users(id),

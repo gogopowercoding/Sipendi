@@ -12,5 +12,5 @@
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button class="button" type="submit">Masuk</button>
     </form>
-    <p class="auth-switch">Belum punya akun? <a href="index.php?page=register">Buat akun pemohon</a>.</p>
+    <p class="auth-switch">Belum punya akun? <a href="index.php?page=cek-pengajuan">Buat akun setelah pengajuan disetujui</a>.</p>
 </section>

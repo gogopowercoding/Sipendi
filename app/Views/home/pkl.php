@@ -16,6 +16,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <a href="#kalender">Kalender</a>
         <a href="#persyaratan">Persyaratan</a>
         <a href="#formulir">Formulir Pengajuan</a>
+        <a href="index.php?page=cek-pengajuan">Cek Status</a>
         <a href="#alur">Alur Proses</a>
         <a href="#peserta-aktif">Peserta Aktif</a>
         <a href="#panduan">Panduan</a>
@@ -27,9 +28,8 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <h1>PKL <span>/</span> Magang</h1>
         <p>Pengalaman nyata untuk belajar dan berkontribusi dalam lingkungan peradilan.</p>
         <div class="pkl-hero-actions">
-            <a class="button button-gold" href="<?= $isPemohon ? '#formulir' : 'index.php?page=login' ?>">
-                <?= $isPemohon ? 'Ajukan Permohonan' : 'Masuk untuk Mengajukan' ?>
-            </a>
+            <a class="button button-gold" href="#formulir">Ajukan Permohonan</a>
+            <a class="pkl-text-link" href="index.php?page=cek-pengajuan">Cek status pengajuan</a>
             <a class="pkl-text-link" href="#alur">Pelajari alur pengajuan</a>
         </div>
         <div class="pkl-hero-note">
@@ -144,7 +144,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
             <ul class="pkl-checklist">
                 <li>Mahasiswa atau siswa aktif yang diutus oleh sekolah/perguruan tinggi.</li>
                 <li>Surat pengantar resmi dalam format PDF, JPG, atau PNG (maksimal 5 MB).</li>
-                <li>Data identitas dan program studi sesuai profil akun pemohon.</li>
+                <li>Data identitas dan institusi sesuai dokumen resmi pemohon.</li>
                 <li>Rencana kegiatan serta tanggal pelaksanaan yang diusulkan.</li>
                 <li>Untuk permohonan kelompok, siapkan nama dan nomor identitas setiap anggota.</li>
             </ul>
@@ -164,19 +164,56 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
     <section class="pkl-section" id="formulir">
         <div class="pkl-section-heading">
             <div><p class="eyebrow">Pendaftaran online</p><h2>Formulir Pengajuan</h2></div>
-            <?php if (!$isPemohon): ?><a class="button" href="index.php?page=login">Masuk untuk mengajukan</a><?php endif; ?>
         </div>
-        <?php if (!$isPemohon): ?>
-            <div class="pkl-callout"><strong>Silakan masuk ke akun pemohon.</strong><p>Pengajuan dan pemantauan status tersedia setelah masuk.</p></div>
-        <?php elseif (!$profile): ?>
+        <?php if ($isPemohon && !$profile): ?>
             <div class="pkl-callout"><strong>Profil pemohon belum lengkap.</strong><p>Hubungi pengelola SIPENDI untuk melengkapi data identitas dan institusi sebelum mengajukan.</p></div>
         <?php else: ?>
             <form class="pkl-form" method="post" action="index.php?page=pkl#formulir" enctype="multipart/form-data">
                 <?= csrf_field() ?>
-                <div class="pkl-form-profile">
-                    <span>Pemohon</span><strong><?= e($profile['nama']) ?></strong>
-                    <span>Institusi</span><strong><?= e($profile['institusi']) ?></strong>
-                </div>
+                <?php if ($isPemohon): ?>
+                    <div class="pkl-form-profile">
+                        <span>Pemohon</span><strong><?= e($profile['nama']) ?></strong>
+                        <span>Institusi</span><strong><?= e($profile['institusi']) ?></strong>
+                    </div>
+                <?php else: ?>
+                    <div class="pkl-callout"><strong>Pengajuan tanpa akun.</strong><p>Nomor pengajuan dan kode akses akan ditampilkan lewat pop-up dan dikirim ke email yang Anda isi.</p></div>
+                    <div class="pkl-form-grid">
+                        <label>Nama lengkap
+                            <input name="nama" maxlength="150" autocomplete="name" required value="<?= e((string) ($form['nama'] ?? '')) ?>">
+                        </label>
+                        <label>Email
+                            <input type="email" name="email" maxlength="150" autocomplete="email" required value="<?= e((string) ($form['email'] ?? '')) ?>">
+                        </label>
+                        <label>Nomor telepon (opsional)
+                            <input type="tel" name="no_hp" maxlength="20" autocomplete="tel" value="<?= e((string) ($form['no_hp'] ?? '')) ?>">
+                        </label>
+                        <label>Jenis pemohon
+                            <select name="jenis_pemohon" required>
+                                <?php foreach (['mahasiswa' => 'Mahasiswa', 'siswa' => 'Siswa', 'umum' => 'Umum'] as $value => $label): ?>
+                                    <option value="<?= e($value) ?>" <?= (string) ($form['jenis_pemohon'] ?? 'mahasiswa') === $value ? 'selected' : '' ?>><?= e($label) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <label>NIM / NIS / NIK
+                            <input name="no_identitas" maxlength="30" required value="<?= e((string) ($form['no_identitas'] ?? '')) ?>">
+                        </label>
+                        <label>Sekolah / perguruan tinggi / instansi
+                            <input name="institusi" maxlength="150" autocomplete="organization" required value="<?= e((string) ($form['institusi'] ?? '')) ?>">
+                        </label>
+                        <label>Fakultas (opsional)
+                            <input name="fakultas" maxlength="100" value="<?= e((string) ($form['fakultas'] ?? '')) ?>">
+                        </label>
+                        <label>Program studi / jurusan (opsional)
+                            <input name="program_studi" maxlength="100" value="<?= e((string) ($form['program_studi'] ?? '')) ?>">
+                        </label>
+                        <label>Semester (opsional)
+                            <input type="number" name="semester" min="1" max="20" value="<?= e((string) ($form['semester'] ?? '')) ?>">
+                        </label>
+                        <label class="pkl-form-wide">Alamat (opsional)
+                            <textarea name="alamat" rows="2" maxlength="5000"><?= e((string) ($form['alamat'] ?? '')) ?></textarea>
+                        </label>
+                    </div>
+                <?php endif; ?>
                 <div class="pkl-form-grid">
                     <label>Rencana kegiatan
                         <input name="judul" maxlength="255" required value="<?= e((string) ($form['judul'] ?? '')) ?>" placeholder="Contoh: Praktik kerja bidang administrasi">
@@ -222,6 +259,32 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <?php endif; ?>
     </section>
 
+    <?php if ($hasilTamu): ?>
+        <dialog class="pkl-access-dialog" id="pkl-access-dialog" aria-labelledby="pkl-access-title">
+            <div class="pkl-access-card">
+                <p class="eyebrow">Permohonan berhasil dikirim</p>
+                <h2 id="pkl-access-title">Simpan nomor dan kode akses</h2>
+                <p>Foto atau catat informasi ini sekarang. Kode akses hanya ditampilkan satu kali.</p>
+                <div class="pkl-access-item">
+                    <span>Nomor pengajuan</span>
+                    <strong class="pkl-access-number"><?= e($hasilTamu['nomor_pengajuan']) ?></strong>
+                </div>
+                <div class="pkl-access-item">
+                    <span>Kode akses</span>
+                    <strong class="pkl-access-code"><?= e($hasilTamu['kode_akses']) ?></strong>
+                </div>
+                <p>Gunakan keduanya untuk mengecek status dan membuat akun setelah pengajuan disetujui.</p>
+                <form method="dialog"><button class="button button-outline" type="submit" autofocus>Tutup</button></form>
+            </div>
+        </dialog>
+        <script>
+            const accessDialog = document.getElementById('pkl-access-dialog');
+            if (accessDialog && typeof accessDialog.showModal === 'function') {
+                accessDialog.showModal();
+            }
+        </script>
+    <?php endif; ?>
+
     <?php if ($isPemohon): ?>
         <section class="pkl-section" id="status-pengajuan">
             <div class="pkl-section-heading"><div><p class="eyebrow">Akun Anda</p><h2>Status Pengajuan</h2></div></div>
@@ -240,6 +303,13 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
                     <?php if (!$pengajuan): ?><tr><td colspan="4" class="pkl-empty">Belum ada pengajuan. Formulir pengajuan dapat diisi di atas.</td></tr><?php endif; ?>
                     </tbody>
                 </table>
+            </div>
+        </section>
+    <?php else: ?>
+        <section class="pkl-section" id="status-pengajuan">
+            <div class="pkl-section-heading"><div><p class="eyebrow">Tanpa login</p><h2>Cek Status Pengajuan</h2></div></div>
+            <div class="pkl-callout"><strong>Sudah mengirim permohonan?</strong><p>Gunakan nomor pengajuan dan kode akses rahasia untuk melihat status terbaru.</p>
+                <a class="button" href="index.php?page=cek-pengajuan">Cek Status</a>
             </div>
         </section>
     <?php endif; ?>
@@ -264,10 +334,11 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <article class="pkl-panel">
             <p class="eyebrow">Panduan pengguna</p><h2>Siapkan permohonan dengan mudah</h2>
             <ol class="pkl-guide">
-                <li>Masuk menggunakan akun pemohon SIPENDI.</li>
-                <li>Periksa kuota, lalu lengkapi rencana kegiatan dan periode.</li>
-                <li>Unggah surat pengantar resmi dan kirim permohonan.</li>
-                <li>Pantau hasil verifikasi melalui bagian Status Pengajuan.</li>
+                <li>Isi data diri dan rencana kegiatan tanpa perlu membuat akun.</li>
+                <li>Periksa kuota dan tentukan periode yang diusulkan.</li>
+                <li>Unggah surat pengantar resmi, lalu kirim permohonan.</li>
+                <li>Simpan nomor dan kode akses, lalu cek status secara berkala.</li>
+                <li>Setelah disetujui Bagian Hukum, buat akun pemohon untuk masuk ke SIPENDI.</li>
             </ol>
             <a class="pkl-inline-link" href="#formulir">Ke formulir pengajuan &rarr;</a>
         </article>
@@ -277,7 +348,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
             <details><summary>Dokumen apa yang harus diunggah?</summary><p>Surat pengantar resmi berformat PDF, JPG, atau PNG dengan ukuran maksimal 5 MB.</p></details>
             <details><summary>Apakah unit pilihan pasti disetujui?</summary><p>Tidak. Unit pada formulir adalah preferensi; penempatan ditentukan setelah verifikasi dan pemeriksaan kuota.</p></details>
             <details><summary>Jika dua universitas meminta tanggal yang sama, bagaimana?</summary><p>Jadwal pada tanggal yang sama boleh berjalan bersamaan jika sisa kuota unit per bulan mencukupi. Setiap penempatan ditampilkan terpisah; pengajuan yang masih menunggu belum menahan kuota.</p></details>
-            <details><summary>Bagaimana memantau permohonan?</summary><p>Masuk ke akun pemohon dan lihat tabel Status Pengajuan pada halaman ini.</p></details>
+            <details><summary>Bagaimana memantau permohonan?</summary><p>Gunakan nomor pengajuan dan kode akses melalui menu Cek Status Pengajuan. Buat akun setelah permohonan disetujui Bagian Hukum.</p></details>
         </article>
     </section>
 </div>

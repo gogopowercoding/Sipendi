@@ -15,17 +15,20 @@ final class PklController
         $profile = $isPemohon ? PklModel::profilPemohon((int) $user['id']) : null;
         $error = null;
         $form = $_POST;
+        $hasilTamu = $_SESSION['pkl_hasil_tamu'] ?? null;
+        unset($_SESSION['pkl_hasil_tamu']);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
-            Auth::require('pemohon');
 
             try {
-                if (!$profile) {
+                if ($isPemohon && !$profile) {
                     throw new DomainException('Profil pemohon belum tersedia. Hubungi pengelola SIPENDI untuk melengkapi data profil.');
                 }
+                $pemohonTamu = $isPemohon ? null : $this->validatedPemohonTamu();
+                $dataPemohon = $isPemohon ? $profile : $pemohonTamu;
 
-                $data = $this->validatedForm($profile);
+                $data = $this->validatedForm($dataPemohon);
                 $file = $_FILES['surat_pengantar'] ?? [];
                 $uploadError = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
                 if ($uploadError === UPLOAD_ERR_NO_FILE) {
@@ -38,18 +41,30 @@ final class PklController
                     throw new DomainException('Surat pengantar gagal diunggah. Silakan coba kembali.');
                 }
 
-                $id = PengajuanService::ajukan(
-                    (int) $user['id'],
+                $dokumen = [['jenis' => 'surat_pengantar', 'file' => $file]];
+                if ($isPemohon) {
+                    $id = PengajuanService::ajukan(
+                        (int) $user['id'],
+                        'pkl_magang',
+                        $data['data'],
+                        $data['detail'],
+                        $data['peserta'],
+                        $dokumen
+                    );
+                    flash('Permohonan berhasil dikirim. Nomor pengajuan: ' . $this->nomorPengajuan($id));
+                    redirect('pkl');
+                }
+
+                $hasilTamu = PengajuanService::ajukanTamu(
+                    $pemohonTamu,
                     'pkl_magang',
                     $data['data'],
                     $data['detail'],
                     $data['peserta'],
-                    [['jenis' => 'surat_pengantar', 'file' => $file]]
+                    $dokumen
                 );
-
-                flash('Permohonan berhasil dikirim. Nomor pengajuan: ' . $this->nomorPengajuan($id));
-                header('Location: index.php?page=pkl#status-pengajuan');
-                exit;
+                $_SESSION['pkl_hasil_tamu'] = $hasilTamu;
+                redirect('pkl');
             } catch (DomainException | InvalidArgumentException $e) {
                 $error = $e->getMessage();
             }
@@ -116,9 +131,65 @@ final class PklController
             'units' => PklModel::unitAktif(),
             'pesertaAktif' => PklModel::pesertaAktif(date('Y-m-d')),
             'pengajuan' => $isPemohon ? PklModel::pengajuanPemohon((int) $user['id']) : [],
+            'hasilTamu' => $hasilTamu,
             'error' => $error,
             'form' => $form,
         ]);
+    }
+
+    private function validatedPemohonTamu(): array
+    {
+        $data = [
+            'nama' => trim((string) ($_POST['nama'] ?? '')),
+            'email' => strtolower(trim((string) ($_POST['email'] ?? ''))),
+            'no_hp' => trim((string) ($_POST['no_hp'] ?? '')),
+            'jenis_pemohon' => (string) ($_POST['jenis_pemohon'] ?? ''),
+            'no_identitas' => trim((string) ($_POST['no_identitas'] ?? '')),
+            'institusi' => trim((string) ($_POST['institusi'] ?? '')),
+            'fakultas' => trim((string) ($_POST['fakultas'] ?? '')),
+            'program_studi' => trim((string) ($_POST['program_studi'] ?? '')),
+            'semester' => trim((string) ($_POST['semester'] ?? '')),
+            'alamat' => trim((string) ($_POST['alamat'] ?? '')),
+        ];
+
+        if ($data['nama'] === '' || mb_strlen($data['nama']) > 150) {
+            throw new DomainException('Nama lengkap wajib diisi (maksimal 150 karakter).');
+        }
+        if (strlen($data['email']) > 150 || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+            throw new DomainException('Masukkan alamat email yang valid (maksimal 150 karakter).');
+        }
+        if ($data['no_hp'] !== '' && !preg_match('/\A[0-9+().\-\s]{6,20}\z/', $data['no_hp'])) {
+            throw new DomainException('Nomor telepon harus berisi 6–20 karakter angka atau tanda telepon yang valid.');
+        }
+        if (!in_array($data['jenis_pemohon'], ['mahasiswa', 'siswa', 'umum'], true)) {
+            throw new DomainException('Pilih jenis pemohon yang tersedia.');
+        }
+        if ($data['no_identitas'] === '' || mb_strlen($data['no_identitas']) > 30) {
+            throw new DomainException('Nomor identitas wajib diisi (maksimal 30 karakter).');
+        }
+        if ($data['institusi'] === '' || mb_strlen($data['institusi']) > 150) {
+            throw new DomainException('Nama sekolah, perguruan tinggi, atau instansi wajib diisi (maksimal 150 karakter).');
+        }
+        if (mb_strlen($data['fakultas']) > 100 || mb_strlen($data['program_studi']) > 100) {
+            throw new DomainException('Fakultas dan program studi maksimal 100 karakter.');
+        }
+        if ($data['semester'] !== '') {
+            $semester = filter_var($data['semester'], FILTER_VALIDATE_INT);
+            if ($semester === false || $semester < 1 || $semester > 20) {
+                throw new DomainException('Semester harus berupa angka antara 1 dan 20.');
+            }
+            $data['semester'] = $semester;
+        } else {
+            $data['semester'] = null;
+        }
+        if (mb_strlen($data['alamat']) > 5000) {
+            throw new DomainException('Alamat maksimal 5.000 karakter.');
+        }
+
+        foreach (['no_hp', 'fakultas', 'program_studi', 'alamat'] as $field) {
+            $data[$field] = $data[$field] !== '' ? $data[$field] : null;
+        }
+        return $data;
     }
 
     private function validatedForm(array $profile): array
@@ -138,6 +209,10 @@ final class PklController
         }
         if ($jumlah === false || $jumlah < 1 || $jumlah > 100) {
             throw new DomainException('Jumlah peserta harus antara 1 dan 100 orang.');
+        }
+        $keterangan = trim((string) ($_POST['keterangan'] ?? ''));
+        if (mb_strlen($keterangan) > 5000) {
+            throw new DomainException('Keterangan tambahan maksimal 5.000 karakter.');
         }
         if (!in_array($jenjang, ['smk', 'd3', 'd4', 's1', 's2', 'lainnya'], true)) {
             throw new DomainException('Pilih jenjang pendidikan yang tersedia.');
@@ -176,7 +251,7 @@ final class PklController
                 'tgl_mulai' => $mulai,
                 'tgl_selesai' => $selesai,
                 'jumlah_peserta' => $jumlah,
-                'keterangan' => trim((string) ($_POST['keterangan'] ?? '')) ?: null,
+                'keterangan' => $keterangan !== '' ? $keterangan : null,
             ],
             'detail' => [
                 'jenjang' => $jenjang,

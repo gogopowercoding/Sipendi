@@ -1,6 +1,6 @@
 # SIPENDI — kerangka awal
 
-Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Fokus awalnya adalah struktur database, autentikasi dasar, dashboard, dan pemisahan area berdasarkan role. Layanan PKL/Magang menyediakan informasi, kuota bulanan, formulir pengajuan daring, unggah surat pengantar, serta pemantauan status. Pengelolaan kuota dan halaman operasional petugas masih menjadi tahap berikutnya.
+Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Layanan PKL/Magang menyediakan kalender penempatan dan kuota bulanan, formulir pengajuan tanpa login, unggah surat pengantar, cek status memakai kode akses, serta pembuatan akun setelah disetujui Bagian Hukum.
 
 ## Menjalankan di XAMPP
 
@@ -8,8 +8,10 @@ Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Fokus awalny
 2. Jalankan Apache dan MySQL dari XAMPP.
 3. Buka phpMyAdmin, lalu impor `schema.sql` untuk membuat database dan tabel. Skema ini untuk database baru; impor ulang bukan mekanisme migrasi.
 4. Salin `.env.example` menjadi `.env`, lalu sesuaikan kredensial MySQL.
-5. Buka `http://localhost/sipendi/`.
-6. Opsional: untuk data awal, buat hash dengan `php -r "echo password_hash('kata-sandi-demo', PASSWORD_DEFAULT);"`; ganti placeholder `__PASSWORD_HASH__` di `seed.sql`, lalu impor file tersebut. Seed hanya untuk database kosong/lokal. Role yang tersedia: `pemohon`, `hukum`, `kesekretariatan`, dan `hakim`.
+6. Buka `http://localhost/sipendi/`.
+7. Opsional: untuk data awal, buat hash dengan `php -r "echo password_hash('kata-sandi-demo', PASSWORD_DEFAULT);"`; ganti placeholder `__PASSWORD_HASH__` di `seed.sql`, lalu impor file tersebut. Seed hanya untuk database kosong/lokal. Role yang tersedia: `pemohon`, `hukum`, `kesekretariatan`, dan `hakim`.
+
+Untuk database lama yang sudah berisi data, jangan impor ulang `schema.sql`; jalankan migrasi `migrations/20261202_pengajuan_tamu.sql` satu kali.
 
 PHP harus mengaktifkan ekstensi `pdo_mysql`. Folder `storage/uploads` digunakan kelak untuk dokumen; file dokumen tidak disimpan langsung di database.
 
@@ -31,6 +33,7 @@ app/
       kesekretariatan/
       hakim/
 assets/                    # CSS
+migrations/                 # Migrasi data-preserving untuk database lama
 index.php                  # Entry point publik XAMPP
 schema.sql                 # Skema MySQL
 ```
@@ -39,6 +42,7 @@ schema.sql                 # Skema MySQL
 
 - `roles`, `users`, `profil_pemohon`: akun, empat role, dan data diri pemohon.
 - `pengajuan` dan tabel detail `pengajuan_pkl`, `pengajuan_skripsi`, `pengajuan_narasumber`: pengajuan tiap layanan.
+- `pengajuan_pemohon_tamu`: data pemohon tanpa akun dan hash kode akses sampai akun diklaim.
 - `pengajuan_dokumen`: metadata surat pengantar dan dokumen pendukung.
 - `verifikasi_hukum`: keputusan Bagian Hukum.
 - `penempatan`, `kuota_unit`: penempatan oleh Kesekretariatan dan kuota.
@@ -46,6 +50,8 @@ schema.sql                 # Skema MySQL
 - `riwayat_status`, `notifikasi`, `informasi`: jejak perubahan, pemberitahuan, dan konten beranda.
 
 Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kemudian `ditempatkan` oleh Kesekretariatan. Setelah penempatan, hakim di unit terkait menerima informasi. Pengajuan Skripsi/TA dan Narasumber juga tercatat dalam tabel pengajuan yang sama dengan detail khusus pada tabel anaknya.
+
+Untuk PKL/Magang, nomor pengajuan dan kode akses acak 12 karakter ditampilkan satu kali dalam pop-up setelah formulir dikirim. Kode disimpan dalam bentuk hash. Pemohon menggunakan nomor pengajuan dan kode tersebut untuk memantau status, lalu membuat akun setelah Hukum menyetujui permohonan.
 
 ## Rute awal
 
@@ -55,9 +61,10 @@ Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kem
 - `index.php?page=skripsi` — Skripsi / Tugas Akhir
 - `index.php?page=narasumber` — Narasumber
 - `index.php?page=login` — Masuk
-- `index.php?page=register` — Buat akun pemohon
+- `index.php?page=cek-pengajuan` — Cek status pengajuan tamu
+- `index.php?page=buat-akun-pemohon` — Buat akun setelah pengajuan disetujui
 - `index.php?page=dashboard` — Dashboard sesuai role akun
 
-Halaman PKL/Magang menghubungkan menu informasi, kuota bulanan, kalender jadwal penempatan, persyaratan, formulir, alur proses, peserta aktif, panduan, dan FAQ. Kalender menandai rentang penempatan aktif; kapasitas kuota tetap dihitung per unit per bulan. Pengajuan yang menunggu belum memakai kuota, sedangkan penempatan yang sudah ditetapkan memakai kapasitasnya. Beberapa universitas boleh memiliki jadwal di tanggal yang sama selama kuota mencukupi. Pengajuan memerlukan akun pemohon dengan profil terisi dan surat pengantar PDF/JPG/PNG maksimal 5 MB.
+Halaman PKL/Magang menghubungkan menu informasi, kuota bulanan, kalender jadwal penempatan, persyaratan, formulir, alur proses, peserta aktif, panduan, dan FAQ. Pemohon tamu dapat mengajukan tanpa login dengan mengisi data diri; setelah disetujui Bagian Hukum, pemohon dapat membuat akun di web menggunakan nomor pengajuan dan kode akses rahasia yang diberikan satu kali. Kalender menandai rentang penempatan aktif; kapasitas kuota tetap dihitung per unit per bulan. Pengajuan yang menunggu belum memakai kuota, sedangkan penempatan yang sudah ditetapkan memakai kapasitasnya.
 
-`index.php` sengaja tetap di root sebagai entry point publik Apache/XAMPP; file tersebut hanya memanggil bootstrap dan router. Komponen aplikasi berada di dalam `app/`. Folder controller dan view role memisahkan area akses, sementara pengecekan role dilakukan pada tiap controller. Layanan pengajuan dan transisi status tersedia di `app/Services/PengajuanService.php`; antarmuka pengajuan daring saat ini tersedia untuk PKL/Magang.
+`index.php` sengaja tetap di root sebagai entry point publik Apache/XAMPP; file tersebut hanya memanggil bootstrap dan router. Komponen aplikasi berada di dalam `app/`. Folder controller dan view role memisahkan area akses, sementara pengecekan role dilakukan pada tiap controller. Layanan pengajuan dan transisi status tersedia di `app/Services/PengajuanService.php`; pengajuan tamu dan klaim akun tersedia untuk PKL/Magang.

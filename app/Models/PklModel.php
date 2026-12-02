@@ -50,7 +50,8 @@ final class PklModel
     public static function profilPemohon(int $userId): ?array
     {
         return Database::one(
-            'SELECT u.nama, p.no_identitas, p.institusi, p.program_studi
+            'SELECT u.nama, u.email, u.no_hp, p.jenis_pemohon, p.no_identitas,
+                    p.institusi, p.fakultas, p.program_studi, p.semester, p.alamat
              FROM users u JOIN profil_pemohon p ON p.user_id = u.id
              WHERE u.id = ?',
             [$userId]
