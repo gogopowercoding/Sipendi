@@ -8,7 +8,6 @@ final class HakimController
         Auth::require('hakim');
         View::render('roles/hakim/dashboard', [
             'title' => 'Dashboard Hakim',
-            'jumlahKonfirmasi' => DashboardModel::hitungPenugasanHakim(Auth::id()),
         ]);
     }
 }
