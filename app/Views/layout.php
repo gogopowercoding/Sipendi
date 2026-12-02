@@ -7,7 +7,8 @@
     <link rel="stylesheet" href="assets/app.css">
 </head>
 <?php
-$isKesekretariatanDashboard = Auth::role() === 'kesekretariatan' && ($title ?? '') === 'Dashboard Kesekretariatan';
+$isKesekretariatanDashboard = Auth::role() === 'kesekretariatan'
+    && in_array($title ?? '', ['Dashboard Kesekretariatan', 'Dashboard Kepegawaian'], true);
 $isHakimDashboard = Auth::role() === 'hakim' && ($title ?? '') === 'Dashboard Hakim';
 $bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHakimDashboard ? 'hakim-layout' : '');
 ?>

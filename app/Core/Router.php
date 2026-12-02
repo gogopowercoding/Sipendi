@@ -50,6 +50,12 @@ final class Router
             case 'dokumen-balasan':
                 (new PemohonController())->dokumenBalasan();
                 return;
+            case 'surat-balasan':
+                (new KesekretariatanController())->suratBalasan();
+                return;
+            case 'dokumen':
+                (new PklController())->dokumen();
+                return;
             case 'dokumen-pengajuan':
                 (new HukumController())->dokumen();
                 return;

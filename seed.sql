@@ -6,7 +6,7 @@ USE sipendi;
 INSERT INTO roles (kode, nama) VALUES
  ('pemohon','Tamu / Pemagang'),
  ('hukum','Bagian Hukum'),
- ('kesekretariatan','Kesekretariatan'),
+ ('kesekretariatan','Kepegawaian'),
  ('hakim','Hakim');
 
 -- Tempel hash hasil password_hash() di sini sebelum menjalankan seed.
@@ -15,7 +15,7 @@ SET @pw = '$2y$10$Ehx55r30Y6PY.7TmUA/4QOwXj0ystDlkZRT5J6xUZvIjecem2v98i';
 INSERT INTO users (role_id, nama, email, password_hash, no_hp) VALUES
  (1, 'Siti Nur Aisyah',            'pemohon@sipendi.test', @pw, '081234567890'),
  (2, 'Admin Bagian Hukum',         'hukum@sipendi.test',   @pw, NULL),
- (3, 'Admin Kesekretariatan',      'sekretariat@sipendi.test', @pw, NULL),
+ (3, 'Admin Kepegawaian',          'sekretariat@sipendi.test', @pw, NULL),
  (4, 'Dr. Ahmad Riza, S.H., M.H.', 'hakim@sipendi.test',   @pw, NULL);
 
 INSERT INTO profil_pemohon (user_id, jenis_pemohon, no_identitas, institusi, fakultas, program_studi, semester)

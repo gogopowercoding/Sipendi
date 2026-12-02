@@ -32,16 +32,17 @@ final class HukumController
             }
         }
 
-        $dokumenPerPengajuan = [];
-        foreach (DashboardModel::dokumenAntreanHukum() as $dokumen) {
-            $dokumenPerPengajuan[$dokumen['pengajuan_id']][] = $dokumen;
+        $antrian = PklModel::antrianVerifikasiHukum();
+        foreach ($antrian as &$pengajuan) {
+            $pengajuan['dokumen'] = PklModel::dokumenPengajuan((int) $pengajuan['id']);
         }
+        unset($pengajuan);
 
         View::render('roles/hukum/dashboard', [
             'title' => 'Dashboard Bagian Hukum',
-            'jumlahMenunggu' => DashboardModel::hitungPengajuan('menunggu_verifikasi'),
-            'antrean' => DashboardModel::antreanHukum(),
-            'dokumenPerPengajuan' => $dokumenPerPengajuan,
+            'jumlahMenunggu' => DashboardModel::hitungPengajuan('menunggu_verifikasi')
+                + DashboardModel::hitungPengajuan('dalam_proses'),
+            'antrian' => $antrian,
             'error' => $error,
         ]);
     }

@@ -7,12 +7,23 @@ final class PklController
     {
         $user = Auth::user();
         $isPemohon = $user !== null && $user['role'] === 'pemohon';
+        $isTamu = $user === null;
         $bulan = (string) ($_GET['bulan'] ?? date('Y-m'));
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
             $bulan = date('Y-m');
         }
 
         $profile = $isPemohon ? PklModel::profilPemohon((int) $user['id']) : null;
+        $pengajuan = $isPemohon ? PklModel::pengajuanPemohon((int) $user['id']) : [];
+        $pengajuanAktif = $isPemohon ? PklModel::pengajuanAktifPemohon((int) $user['id']) : null;
+        $pengajuanAktifTamu = null;
+        $idPengajuanTamu = filter_var($_SESSION['pkl_pengajuan_tamu_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($isTamu && $idPengajuanTamu !== false && $idPengajuanTamu > 0) {
+            $pengajuanAktifTamu = PklModel::pengajuanAktifTamu($idPengajuanTamu);
+            if ($pengajuanAktifTamu === null) {
+                unset($_SESSION['pkl_pengajuan_tamu_id']);
+            }
+        }
         $error = null;
         $form = $_POST;
         $hasilTamu = $_SESSION['pkl_hasil_tamu'] ?? null;
@@ -22,10 +33,16 @@ final class PklController
             csrf_check();
 
             try {
+                if (!$isPemohon && !$isTamu) {
+                    throw new DomainException('Keluar dari akun internal untuk mengajukan sebagai pemohon tamu.');
+                }
+                if ($pengajuanAktif || $pengajuanAktifTamu) {
+                    throw new DomainException('Anda masih memiliki permohonan PKL/Magang yang sedang diproses atau sudah disetujui.');
+                }
                 if ($isPemohon && !$profile) {
                     throw new DomainException('Profil pemohon belum tersedia. Hubungi pengelola SIPENDI untuk melengkapi data profil.');
                 }
-                $pemohonTamu = $isPemohon ? null : $this->validatedPemohonTamu();
+                $pemohonTamu = $isTamu ? $this->validatedPemohonTamu() : null;
                 $dataPemohon = $isPemohon ? $profile : $pemohonTamu;
 
                 $data = $this->validatedForm($dataPemohon);
@@ -63,10 +80,15 @@ final class PklController
                     $data['peserta'],
                     $dokumen
                 );
+                $_SESSION['pkl_pengajuan_tamu_id'] = $hasilTamu['id'];
                 $_SESSION['pkl_hasil_tamu'] = $hasilTamu;
                 redirect('pkl');
             } catch (DomainException | InvalidArgumentException $e) {
                 $error = $e->getMessage();
+                if ($isPemohon) {
+                    $pengajuan = PklModel::pengajuanPemohon((int) $user['id']);
+                    $pengajuanAktif = PklModel::pengajuanAktifPemohon((int) $user['id']);
+                }
             }
         }
 
@@ -119,7 +141,9 @@ final class PklController
             'title' => 'PKL / Magang',
             'user' => $user,
             'isPemohon' => $isPemohon,
+            'isTamu' => $isTamu,
             'profile' => $profile,
+            'pengajuanAktif' => $pengajuanAktif,
             'bulan' => $bulan,
             'bulanSebelumnya' => $bulanSebelumnya,
             'bulanBerikutnya' => $bulanBerikutnya,
@@ -130,11 +154,41 @@ final class PklController
             'kuota' => PklModel::kuota($periode),
             'units' => PklModel::unitAktif(),
             'pesertaAktif' => PklModel::pesertaAktif(date('Y-m-d')),
-            'pengajuan' => $isPemohon ? PklModel::pengajuanPemohon((int) $user['id']) : [],
+            'pengajuan' => $pengajuan,
+            'pengajuanAktifTamu' => $pengajuanAktifTamu,
             'hasilTamu' => $hasilTamu,
             'error' => $error,
             'form' => $form,
         ]);
+    }
+
+    public function dokumen(): void
+    {
+        Auth::require();
+        $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+        $dokumen = $id !== false && $id > 0 ? PklModel::dokumen($id) : null;
+        $user = Auth::user();
+        if (
+            !$dokumen
+            || (!in_array($user['role'], ['hukum', 'kesekretariatan'], true)
+                && ($user['role'] !== 'pemohon' || (int) $user['id'] !== (int) $dokumen['pemohon_id']))
+        ) {
+            http_response_code(404);
+            exit('Dokumen tidak ditemukan.');
+        }
+
+        $nama = basename((string) $dokumen['path']);
+        $path = realpath(UPLOAD_PATH . DIRECTORY_SEPARATOR . $nama);
+        $root = realpath(UPLOAD_PATH);
+        if ($path === false || $root === false || dirname($path) !== $root || !is_file($path)) {
+            http_response_code(404);
+            exit('Dokumen tidak ditemukan.');
+        }
+
+        header('Content-Type: ' . $dokumen['mime']);
+        header('Content-Disposition: inline; filename="' . rawurlencode((string) $dokumen['nama_asli']) . '"');
+        header('Content-Length: ' . (string) filesize($path));
+        readfile($path);
     }
 
     private function validatedPemohonTamu(): array

@@ -26,6 +26,12 @@
             <p><strong><?= e($pengajuan['judul']) ?></strong></p>
             <p>Periode: <?= e(tgl($pengajuan['tgl_mulai'])) ?> – <?= e(tgl($pengajuan['tgl_selesai'])) ?></p>
             <p>Status: <?= badge($pengajuan['status']) ?></p>
+            <?php if ($pengajuan['status'] === 'ditolak'): ?>
+                <p><strong>Alasan penolakan:</strong>
+                    <?= $pengajuan['catatan_keputusan'] !== null && trim($pengajuan['catatan_keputusan']) !== ''
+                        ? nl2br(e($pengajuan['catatan_keputusan']))
+                        : 'Alasan penolakan belum dicatat. Silakan hubungi Bagian Hukum.' ?></p>
+            <?php endif; ?>
             <?php if ($dapatBuatAkun): ?>
                 <p>Pengajuan telah disetujui. Anda dapat membuat akun pemohon untuk masuk ke SIPENDI.</p>
                 <form method="post" action="index.php?page=buat-akun-pemohon">
@@ -34,7 +40,9 @@
                     <input type="hidden" name="kode_akses" value="<?= e((string) ($form['kode_akses'] ?? '')) ?>">
                     <button class="button" type="submit">Buat Akun Pemohon</button>
                 </form>
-            <?php elseif (in_array($pengajuan['status'], ['ditolak', 'dibatalkan'], true)): ?>
+            <?php elseif ($pengajuan['status'] === 'ditolak'): ?>
+                <p>Pengajuan ini tidak dapat digunakan untuk membuat akun.</p>
+            <?php elseif ($pengajuan['status'] === 'dibatalkan'): ?>
                 <p>Pengajuan ini tidak dapat digunakan untuk membuat akun.</p>
             <?php else: ?>
                 <p>Akun dapat dibuat setelah Bagian Hukum menyetujui permohonan.</p>
