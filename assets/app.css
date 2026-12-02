@@ -380,6 +380,16 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .pkl-action-button:hover { border-color: #0c584c; background: #0c584c; color: white; text-decoration: none; }
 .pkl-table .pkl-action-button { min-height: 36px; padding: 7px 12px; font-size: .8rem; }
 .pkl-action-button:focus-visible { outline: 3px solid #d6a838; outline-offset: 3px; }
+.pkl-access-dialog { width: min(92vw, 540px); max-width: none; padding: 0; border: 0; border-radius: 16px; color: var(--ink); box-shadow: 0 24px 80px #102e2450; }
+.pkl-access-dialog::backdrop { background: #10251fbd; backdrop-filter: blur(3px); }
+.pkl-access-card { padding: clamp(22px, 5vw, 36px); }
+.pkl-access-card h2 { margin: 3px 0 10px; font-size: clamp(1.35rem, 4vw, 1.8rem); }
+.pkl-access-card > p:not(.eyebrow) { color: var(--muted); }
+.pkl-access-item { display: grid; gap: 5px; margin: 16px 0; padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: #f7faf6; }
+.pkl-access-item > span { color: var(--muted); font-size: .82rem; }
+.pkl-access-number { font-size: 1.1rem; overflow-wrap: anywhere; }
+.pkl-access-code { color: var(--green); font-family: ui-monospace, Consolas, monospace; font-size: clamp(1.2rem, 5vw, 1.7rem); letter-spacing: .1em; overflow-wrap: anywhere; }
+.pkl-access-dialog form { display: flex; justify-content: flex-end; margin-top: 20px; }
 .pkl-empty { padding: 20px !important; color: var(--muted); text-align: center; }
 .pkl-panel details { padding: 13px 0; border-bottom: 1px solid #edf0ea; }
 .pkl-panel details:last-child { border-bottom: 0; }

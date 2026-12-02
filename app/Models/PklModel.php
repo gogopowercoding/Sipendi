@@ -50,7 +50,8 @@ final class PklModel
     public static function profilPemohon(int $userId): ?array
     {
         return Database::one(
-            'SELECT u.nama, p.no_identitas, p.institusi, p.program_studi
+            'SELECT u.nama, u.email, u.no_hp, p.jenis_pemohon, p.no_identitas,
+                    p.institusi, p.fakultas, p.program_studi, p.semester, p.alamat
              FROM users u JOIN profil_pemohon p ON p.user_id = u.id
              WHERE u.id = ?',
             [$userId]
@@ -83,15 +84,28 @@ final class PklModel
         );
     }
 
+    public static function pengajuanAktifTamu(int $pengajuanId): ?array
+    {
+        return Database::one(
+            "SELECT id, nomor_pengajuan, status FROM pengajuan
+             WHERE id = ? AND jenis = 'pkl_magang'
+               AND status NOT IN ('ditolak', 'dibatalkan')
+             LIMIT 1",
+            [$pengajuanId]
+        );
+    }
+
     public static function antrianVerifikasiHukum(): array
     {
         return Database::all(
             "SELECT pj.id, pj.nomor_pengajuan, pj.jenis, pj.instansi_asal, pj.judul,
                     pj.tgl_mulai, pj.tgl_selesai, pj.jumlah_peserta, pj.keterangan, pj.status,
-                    u.nama AS nama_pemohon, u.email,
+                    COALESCE(t.nama, u.nama, pj.instansi_asal) AS nama_pemohon,
+                    COALESCE(t.email, u.email) AS email,
                     up.nama AS unit_diminta
              FROM pengajuan pj
-             JOIN users u ON u.id = pj.pemohon_id
+             LEFT JOIN users u ON u.id = pj.pemohon_id
+             LEFT JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
              LEFT JOIN pengajuan_pkl pkl ON pkl.pengajuan_id = pj.id
              LEFT JOIN unit_penempatan up ON up.id = pkl.unit_diminta_id
              WHERE pj.status IN ('menunggu_verifikasi', 'dalam_proses')

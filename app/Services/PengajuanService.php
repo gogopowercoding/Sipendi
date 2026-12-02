@@ -19,6 +19,7 @@ final class PengajuanService
     ];
 
     private const PREFIX = ['pkl_magang' => 'PKL', 'skripsi_ta' => 'SKR', 'narasumber' => 'NSR'];
+    private const KODE_AKSES_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     // ------------------------------------------------------------------
     // TAHAP 0 - PEMOHON MENGAJUKAN
@@ -31,14 +32,52 @@ final class PengajuanService
      */
     public static function ajukan(int $pemohonId, string $jenis, array $data, array $detail = [], array $peserta = [], array $dokumen = []): int
     {
+        return self::buatPengajuan($pemohonId, $jenis, $data, $detail, $peserta, $dokumen, null, null)['id'];
+    }
+
+    public static function ajukanTamu(array $pemohon, string $jenis, array $data, array $detail, array $peserta, array $dokumen): array
+    {
+        $kodeAkses = self::kodeAksesBaru();
+        $kodeAksesHash = self::hashKodeAkses($kodeAkses);
+        if ($kodeAksesHash === null) {
+            throw new RuntimeException('Kode akses pengajuan gagal dibuat.');
+        }
+        $pengajuan = self::buatPengajuan(
+            null,
+            $jenis,
+            $data,
+            $detail,
+            $peserta,
+            $dokumen,
+            $pemohon,
+            $kodeAksesHash
+        );
+        $pengajuan['kode_akses'] = $kodeAkses;
+        return $pengajuan;
+    }
+
+    private static function buatPengajuan(
+        ?int $pemohonId,
+        string $jenis,
+        array $data,
+        array $detail,
+        array $peserta,
+        array $dokumen,
+        ?array $pemohonTamu,
+        ?string $kodeAksesHash
+    ): array {
         if (!isset(self::PREFIX[$jenis])) throw new InvalidArgumentException('Jenis tidak dikenal.');
         if ($data['tgl_selesai'] < $data['tgl_mulai']) throw new DomainException('Tanggal selesai harus setelah tanggal mulai.');
+        if (($pemohonTamu === null) !== ($kodeAksesHash === null)) {
+            throw new InvalidArgumentException('Data pemohon tamu dan kode akses harus diberikan bersama.');
+        }
 
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         $filePaths = [];
         try {
-            if ($jenis === 'pkl_magang') {
+            $nomor = self::nomorBaru($jenis);
+            if ($jenis === 'pkl_magang' && $pemohonId !== null) {
                 Database::one('SELECT id FROM users WHERE id = ? FOR UPDATE', [$pemohonId]);
                 $aktif = Database::one(
                     "SELECT id FROM pengajuan
@@ -51,15 +90,51 @@ final class PengajuanService
                     throw new DomainException('Anda masih memiliki permohonan PKL/Magang yang sedang diproses atau sudah disetujui.');
                 }
             }
-
+            if ($jenis === 'pkl_magang' && $pemohonTamu !== null) {
+                $aktif = Database::one(
+                    "SELECT pj.id
+                     FROM pengajuan pj
+                     LEFT JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
+                     LEFT JOIN users u ON u.id = pj.pemohon_id
+                     WHERE COALESCE(t.email, u.email) = ? AND pj.jenis = 'pkl_magang'
+                       AND pj.status NOT IN ('ditolak', 'dibatalkan')
+                     LIMIT 1",
+                    [$pemohonTamu['email']]
+                );
+                if ($aktif) {
+                    throw new DomainException('Email ini masih memiliki permohonan PKL/Magang yang sedang diproses atau sudah disetujui.');
+                }
+            }
             $id = Database::insert(
                 'INSERT INTO pengajuan (nomor_pengajuan, pemohon_id, jenis, instansi_asal, judul, tgl_mulai, tgl_selesai,
                                         jumlah_peserta, keterangan, status, diajukan_at)
                  VALUES (?,?,?,?,?,?,?,?,?,?,NOW())',
-                [self::nomorBaru($jenis), $pemohonId, $jenis, $data['instansi_asal'], $data['judul'],
+                [$nomor, $pemohonId, $jenis, $data['instansi_asal'], $data['judul'],
                  $data['tgl_mulai'], $data['tgl_selesai'], max(1, (int) ($data['jumlah_peserta'] ?? 1)),
                  $data['keterangan'] ?? null, 'menunggu_verifikasi']
             );
+
+            if ($pemohonTamu !== null) {
+                Database::run(
+                    'INSERT INTO pengajuan_pemohon_tamu
+                        (pengajuan_id, nama, email, no_hp, jenis_pemohon, no_identitas, institusi, fakultas, program_studi, semester, alamat, kode_akses_hash)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                    [
+                        $id,
+                        $pemohonTamu['nama'],
+                        $pemohonTamu['email'],
+                        $pemohonTamu['no_hp'],
+                        $pemohonTamu['jenis_pemohon'],
+                        $pemohonTamu['no_identitas'],
+                        $pemohonTamu['institusi'],
+                        $pemohonTamu['fakultas'],
+                        $pemohonTamu['program_studi'],
+                        $pemohonTamu['semester'],
+                        $pemohonTamu['alamat'],
+                        $kodeAksesHash,
+                    ]
+                );
+            }
 
             self::simpanDetail($id, $jenis, $detail);
             foreach ($peserta as $p) {
@@ -74,9 +149,11 @@ final class PengajuanService
             self::catatRiwayat($id, null, 'menunggu_verifikasi', $pemohonId, 'Pengajuan dikirim');
             self::notifRole('hukum', $id, 'Pengajuan baru', self::JENIS($jenis) . ' menunggu verifikasi.');
             $pdo->commit();
-            return $id;
+            return ['id' => $id, 'nomor_pengajuan' => $nomor];
         } catch (Throwable $e) {
-            $pdo->rollBack();
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             foreach ($filePaths as $path) {
                 if (is_file($path) && !unlink($path)) {
                     error_log('Gagal menghapus dokumen pengajuan yang transaksinya dibatalkan: ' . $path);
@@ -86,13 +163,132 @@ final class PengajuanService
         }
     }
 
+    public static function cekStatusTamu(string $nomorPengajuan, string $kodeAkses): array
+    {
+        $kodeAksesHash = self::hashKodeAkses($kodeAkses);
+        if ($kodeAksesHash === null) {
+            throw new DomainException('Nomor pengajuan atau kode akses tidak valid.');
+        }
+        $data = Database::one(
+            'SELECT pj.nomor_pengajuan, pj.judul, pj.status, pj.tgl_mulai, pj.tgl_selesai,
+                    t.email, t.kode_akses_hash,
+                    (SELECT v.catatan FROM verifikasi_hukum v
+                     WHERE v.pengajuan_id = pj.id ORDER BY v.id DESC LIMIT 1) AS catatan_keputusan
+             FROM pengajuan pj
+             JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
+             WHERE pj.nomor_pengajuan = ? AND pj.pemohon_id IS NULL',
+            [$nomorPengajuan]
+        );
+        if (!$data || !hash_equals($data['kode_akses_hash'], $kodeAksesHash)) {
+            throw new DomainException('Nomor pengajuan atau kode akses tidak valid.');
+        }
+        return $data;
+    }
+
+    public static function buatAkunDariPengajuan(string $nomorPengajuan, string $kodeAkses, string $password): int
+    {
+        $kodeAksesHash = self::hashKodeAkses($kodeAkses);
+        if ($kodeAksesHash === null) {
+            throw new DomainException('Nomor pengajuan atau kode akses tidak valid.');
+        }
+        if (mb_strlen($password) < 8 || strlen($password) > 72) {
+            throw new DomainException('Kata sandi harus minimal 8 karakter dan maksimal 72 byte.');
+        }
+
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            $data = Database::one(
+                'SELECT pj.id, pj.status, t.nama, t.email, t.no_hp, t.jenis_pemohon, t.no_identitas,
+                        t.institusi, t.fakultas, t.program_studi, t.semester, t.alamat, t.kode_akses_hash
+                 FROM pengajuan pj
+                 JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
+                 WHERE pj.nomor_pengajuan = ? AND pj.pemohon_id IS NULL
+                 FOR UPDATE',
+                [$nomorPengajuan]
+            );
+            if (!$data || !hash_equals($data['kode_akses_hash'], $kodeAksesHash)) {
+                throw new DomainException('Nomor pengajuan atau kode akses tidak valid.');
+            }
+
+            if (!in_array($data['status'], ['disetujui', 'ditempatkan', 'berjalan', 'selesai'], true)) {
+                throw new DomainException('Akun dapat dibuat setelah pengajuan disetujui Bagian Hukum.');
+            }
+
+            $role = Database::one('SELECT id FROM roles WHERE kode = ?', ['pemohon']);
+            if (!$role) {
+                throw new RuntimeException('Role pemohon belum tersedia.');
+            }
+            $userId = Database::insert(
+                'INSERT INTO users (role_id, nama, email, password_hash, no_hp) VALUES (?,?,?,?,?)',
+                [(int) $role['id'], $data['nama'], $data['email'], password_hash($password, PASSWORD_DEFAULT), $data['no_hp']]
+            );
+            Database::run(
+                'INSERT INTO profil_pemohon (user_id, jenis_pemohon, no_identitas, institusi, fakultas, program_studi, semester, alamat)
+                 VALUES (?,?,?,?,?,?,?,?)',
+                [
+                    $userId,
+                    $data['jenis_pemohon'],
+                    $data['no_identitas'],
+                    $data['institusi'],
+                    $data['fakultas'],
+                    $data['program_studi'],
+                    $data['semester'],
+                    $data['alamat'],
+                ]
+            );
+            Database::run('UPDATE pengajuan SET pemohon_id = ? WHERE id = ? AND pemohon_id IS NULL', [$userId, $data['id']]);
+            Database::run(
+                'UPDATE pengajuan_dokumen SET diunggah_oleh = ? WHERE pengajuan_id = ? AND diunggah_oleh IS NULL',
+                [$userId, $data['id']]
+            );
+            Database::run('DELETE FROM pengajuan_pemohon_tamu WHERE pengajuan_id = ?', [$data['id']]);
+            $pdo->commit();
+            return $userId;
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if (($e->errorInfo[1] ?? null) === 1062) {
+                throw new DomainException('Email pemohon sudah digunakan akun lain. Hubungi pengelola SIPENDI untuk menggabungkan pengajuan.');
+            }
+            throw $e;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private static function kodeAksesBaru(): string
+    {
+        $code = '';
+        $max = strlen(self::KODE_AKSES_ALPHABET) - 1;
+        for ($i = 0; $i < 12; $i++) {
+            $code .= self::KODE_AKSES_ALPHABET[random_int(0, $max)];
+        }
+        return implode('-', str_split($code, 4));
+    }
+
+    private static function hashKodeAkses(string $kodeAkses): ?string
+    {
+        $kodeAkses = strtoupper(trim($kodeAkses));
+        if (preg_match('/\A([A-HJ-NP-Z2-9]{4})-([A-HJ-NP-Z2-9]{4})-([A-HJ-NP-Z2-9]{4})\z/', $kodeAkses, $bagian)) {
+            $kodeAkses = $bagian[1] . $bagian[2] . $bagian[3];
+        } elseif (!preg_match('/\A[A-HJ-NP-Z2-9]{12}\z/', $kodeAkses)) {
+            return null;
+        }
+        return hash('sha256', $kodeAkses);
+    }
+
     /** Simpan file (PDF/gambar, maks 5 MB) ke storage/uploads dan catat metadatanya. */
     public static function simpanDokumen(int $pengajuanId, string $jenis, array $file, int $userId): int
     {
         return self::simpanDokumenKePenyimpanan($pengajuanId, $jenis, $file, $userId)['id'];
     }
 
-    private static function simpanDokumenKePenyimpanan(int $pengajuanId, string $jenis, array $file, int $userId): array
+    private static function simpanDokumenKePenyimpanan(int $pengajuanId, string $jenis, array $file, ?int $userId): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) throw new DomainException('Upload file gagal.');
         if (($file['size'] ?? 0) > 5 * 1024 * 1024) throw new DomainException('Ukuran file maksimal 5 MB.');
@@ -143,7 +339,9 @@ final class PengajuanService
             Database::run('INSERT INTO verifikasi_hukum (pengajuan_id, verifikator_id, keputusan, catatan) VALUES (?,?,?,?)',
                 [$id, $verifikatorId, $keputusan, $catatan]);
 
-            self::notif((int) $pj['pemohon_id'], $id, 'Hasil verifikasi: ' . STATUS_LABEL[$statusBaru], $catatan);
+            if ($pj['pemohon_id'] !== null) {
+                self::notif((int) $pj['pemohon_id'], $id, 'Hasil verifikasi: ' . STATUS_LABEL[$statusBaru], $catatan);
+            }
             if ($statusBaru === 'disetujui') {
                 $aksi = $pj['jenis'] === 'pkl_magang' ? 'menunggu penempatan' : 'menunggu penunjukan hakim';
                 self::notifRole('kesekretariatan', $id, 'Pengajuan disetujui Hukum', self::JENIS($pj['jenis']) . ' ' . $aksi . '.');
@@ -210,7 +408,9 @@ final class PengajuanService
             }
 
             self::ubahStatus($id, 'disetujui', 'ditempatkan', $petugasId, 'Penempatan ditetapkan');
-            self::notif((int) $pj['pemohon_id'], $id, 'Penempatan ditetapkan', 'Silakan cek unit penempatan Anda.');
+            if ($pj['pemohon_id'] !== null) {
+                self::notif((int) $pj['pemohon_id'], $id, 'Penempatan ditetapkan', 'Silakan cek unit penempatan Anda.');
+            }
 
             // TAHAP 3 - hakim yang bertugas di unit terkait menerima info
             $in = implode(',', array_fill(0, count($alokasi), '?'));
@@ -245,7 +445,9 @@ final class PengajuanService
                 [$id, $hakimId, $peran, $petugasId]);
             if ($pj['status'] === 'disetujui') self::ubahStatus($id, 'disetujui', 'ditempatkan', $petugasId, 'Hakim ditunjuk');
 
-            self::notif((int) $pj['pemohon_id'], $id, 'Hakim telah ditunjuk', 'Peran: ' . $peran);
+            if ($pj['pemohon_id'] !== null) {
+                self::notif((int) $pj['pemohon_id'], $id, 'Hakim telah ditunjuk', 'Peran: ' . $peran);
+            }
             if ($h['user_id']) self::notif((int) $h['user_id'], $id, 'Penunjukan sebagai ' . $peran, $pj['judul']);
         });
     }

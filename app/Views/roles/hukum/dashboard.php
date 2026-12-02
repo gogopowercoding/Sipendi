@@ -6,6 +6,7 @@
 <section class="card metric"><span>Menunggu verifikasi</span><strong><?= (int) $jumlahMenunggu ?></strong></section>
 
 <section class="section">
+    <?php if ($error): ?><div class="notice error" role="alert"><?= e($error) ?></div><?php endif; ?>
     <h2>Antrian verifikasi</h2>
     <?php if (!$antrian): ?>
         <div class="card"><p>Tidak ada pengajuan yang menunggu verifikasi.</p></div>

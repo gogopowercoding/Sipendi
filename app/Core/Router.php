@@ -25,6 +25,12 @@ final class Router
             case 'register':
                 (new AuthController())->register();
                 return;
+            case 'cek-pengajuan':
+                (new AuthController())->cekPengajuan();
+                return;
+            case 'buat-akun-pemohon':
+                (new AuthController())->buatAkunPemohon();
+                return;
             case 'logout':
                 (new AuthController())->logout();
                 return;
@@ -46,6 +52,9 @@ final class Router
                 return;
             case 'dokumen':
                 (new PklController())->dokumen();
+                return;
+            case 'dokumen-pengajuan':
+                (new HukumController())->dokumen();
                 return;
             default:
                 http_response_code(404);
