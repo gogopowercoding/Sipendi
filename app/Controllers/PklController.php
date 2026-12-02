@@ -13,6 +13,8 @@ final class PklController
         }
 
         $profile = $isPemohon ? PklModel::profilPemohon((int) $user['id']) : null;
+        $pengajuan = $isPemohon ? PklModel::pengajuanPemohon((int) $user['id']) : [];
+        $pengajuanAktif = $isPemohon ? PklModel::pengajuanAktifPemohon((int) $user['id']) : null;
         $error = null;
         $form = $_POST;
 
@@ -21,6 +23,9 @@ final class PklController
             Auth::require('pemohon');
 
             try {
+                if ($pengajuanAktif) {
+                    throw new DomainException('Anda masih memiliki permohonan PKL/Magang yang sedang diproses atau sudah disetujui.');
+                }
                 if (!$profile) {
                     throw new DomainException('Profil pemohon belum tersedia. Hubungi pengelola SIPENDI untuk melengkapi data profil.');
                 }
@@ -48,10 +53,11 @@ final class PklController
                 );
 
                 flash('Permohonan berhasil dikirim. Nomor pengajuan: ' . $this->nomorPengajuan($id));
-                header('Location: index.php?page=pkl#status-pengajuan');
-                exit;
+                redirect('pkl', ['status' => 'pengajuan-dikirim']);
             } catch (DomainException | InvalidArgumentException $e) {
                 $error = $e->getMessage();
+                $pengajuan = PklModel::pengajuanPemohon((int) $user['id']);
+                $pengajuanAktif = PklModel::pengajuanAktifPemohon((int) $user['id']);
             }
         }
 
@@ -105,6 +111,7 @@ final class PklController
             'user' => $user,
             'isPemohon' => $isPemohon,
             'profile' => $profile,
+            'pengajuanAktif' => $pengajuanAktif,
             'bulan' => $bulan,
             'bulanSebelumnya' => $bulanSebelumnya,
             'bulanBerikutnya' => $bulanBerikutnya,
@@ -115,10 +122,39 @@ final class PklController
             'kuota' => PklModel::kuota($periode),
             'units' => PklModel::unitAktif(),
             'pesertaAktif' => PklModel::pesertaAktif(date('Y-m-d')),
-            'pengajuan' => $isPemohon ? PklModel::pengajuanPemohon((int) $user['id']) : [],
+            'pengajuan' => $pengajuan,
             'error' => $error,
             'form' => $form,
         ]);
+    }
+
+    public function dokumen(): void
+    {
+        Auth::require();
+        $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+        $dokumen = $id !== false && $id > 0 ? PklModel::dokumen($id) : null;
+        $user = Auth::user();
+        if (
+            !$dokumen
+            || (!in_array($user['role'], ['hukum', 'kesekretariatan'], true)
+                && ($user['role'] !== 'pemohon' || (int) $user['id'] !== (int) $dokumen['pemohon_id']))
+        ) {
+            http_response_code(404);
+            exit('Dokumen tidak ditemukan.');
+        }
+
+        $nama = basename((string) $dokumen['path']);
+        $path = realpath(UPLOAD_PATH . DIRECTORY_SEPARATOR . $nama);
+        $root = realpath(UPLOAD_PATH);
+        if ($path === false || $root === false || dirname($path) !== $root || !is_file($path)) {
+            http_response_code(404);
+            exit('Dokumen tidak ditemukan.');
+        }
+
+        header('Content-Type: ' . $dokumen['mime']);
+        header('Content-Disposition: inline; filename="' . rawurlencode((string) $dokumen['nama_asli']) . '"');
+        header('Content-Length: ' . (string) filesize($path));
+        readfile($path);
     }
 
     private function validatedForm(array $profile): array

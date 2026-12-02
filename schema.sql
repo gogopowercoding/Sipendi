@@ -4,7 +4,7 @@
 --
 -- ALUR UTAMA
 --   Pemohon (tamu/pemagang) --ajukan--> HUKUM (verifikasi: setuju/proses/tolak)
---        --setuju--> KESEKRETARIATAN (penempatan unit)
+--        --setuju--> KEPEGAWAIAN (role internal: kesekretariatan; penempatan unit)
 --        --ditempatkan--> HAKIM (menerima info/notifikasi)
 --
 -- STATUS PENGAJUAN (kolom pengajuan.status)
@@ -141,7 +141,9 @@ CREATE TABLE pengajuan_peserta (
   no_identitas VARCHAR(30) NOT NULL,
   program_studi VARCHAR(100) NULL,
   no_hp        VARCHAR(20) NULL,
+  unit_id      SMALLINT UNSIGNED NULL COMMENT 'unit penempatan peserta setelah disetujui',
   CONSTRAINT fk_pp_pj FOREIGN KEY (pengajuan_id) REFERENCES pengajuan(id) ON DELETE CASCADE,
+  CONSTRAINT fk_pp_unit FOREIGN KEY (unit_id) REFERENCES unit_penempatan(id) ON DELETE SET NULL,
   INDEX idx_pp_pj (pengajuan_id)
 ) ENGINE=InnoDB;
 
@@ -212,7 +214,7 @@ CREATE TABLE verifikasi_hukum (
   INDEX idx_vh_pj (pengajuan_id)
 ) ENGINE=InnoDB;
 
--- Tahap 2 - KESEKRETARIATAN: penempatan unit. Satu pengajuan boleh dipecah ke beberapa unit.
+-- Tahap 2 - KEPEGAWAIAN (role kesekretariatan): penempatan unit. Satu pengajuan boleh dipecah ke beberapa unit.
 CREATE TABLE penempatan (
   id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   pengajuan_id    INT UNSIGNED NOT NULL,

@@ -168,6 +168,25 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         </div>
         <?php if (!$isPemohon): ?>
             <div class="pkl-callout"><strong>Silakan masuk ke akun pemohon.</strong><p>Pengajuan dan pemantauan status tersedia setelah masuk.</p></div>
+        <?php elseif ($pengajuanAktif): ?>
+            <div class="pkl-callout pkl-callout-active">
+                <div class="pkl-callout-copy">
+                    <span class="pkl-callout-label">Status permohonan</span>
+                    <strong>Formulir pengajuan sedang dinonaktifkan</strong>
+                    <?php if (in_array($pengajuanAktif['status'], ['ditempatkan', 'berjalan', 'selesai'], true)): ?>
+                        <p>Permohonan <strong><?= e($pengajuanAktif['nomor_pengajuan']) ?></strong> telah ditempatkan dan surat balasannya tersedia. Formulir dapat diajukan kembali jika permohonan ditolak.</p>
+                    <?php else: ?>
+                        <p>Permohonan <?= e($pengajuanAktif['nomor_pengajuan']) ?> berstatus
+                            <strong><?= e(STATUS_LABEL[$pengajuanAktif['status']] ?? $pengajuanAktif['status']) ?></strong>.
+                            Formulir dapat diajukan kembali jika permohonan ditolak.</p>
+                    <?php endif; ?>
+                </div>
+                <?php if (in_array($pengajuanAktif['status'], ['ditempatkan', 'berjalan', 'selesai'], true)): ?>
+                    <a class="button pkl-action-button" href="index.php?page=surat-balasan&amp;id=<?= (int) $pengajuanAktif['id'] ?>">
+                        Buka Surat Balasan <span aria-hidden="true">&rarr;</span>
+                    </a>
+                <?php endif; ?>
+            </div>
         <?php elseif (!$profile): ?>
             <div class="pkl-callout"><strong>Profil pemohon belum lengkap.</strong><p>Hubungi pengelola SIPENDI untuk melengkapi data identitas dan institusi sebelum mengajukan.</p></div>
         <?php else: ?>
@@ -227,17 +246,32 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
             <div class="pkl-section-heading"><div><p class="eyebrow">Akun Anda</p><h2>Status Pengajuan</h2></div></div>
             <div class="pkl-table-wrap">
                 <table class="pkl-table">
-                    <thead><tr><th>Nomor</th><th>Rencana kegiatan</th><th>Periode</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Nomor</th><th>Rencana kegiatan</th><th>Periode</th><th>Status</th><th>Surat balasan</th></tr></thead>
                     <tbody>
                     <?php foreach ($pengajuan as $item): ?>
                         <tr>
                             <td><?= e($item['nomor_pengajuan']) ?></td>
                             <td><?= e($item['judul']) ?></td>
                             <td><?= e(tgl($item['tgl_mulai'])) ?> – <?= e(tgl($item['tgl_selesai'])) ?></td>
-                            <td><?= badge($item['status']) ?></td>
+                            <td>
+                                <?= badge($item['status']) ?>
+                                <?php if ($item['status'] === 'ditolak'): ?>
+                                    <details class="rejection-reason">
+                                        <summary>Lihat alasan penolakan</summary>
+                                        <p><?= $item['catatan_keputusan'] !== null && trim($item['catatan_keputusan']) !== ''
+                                            ? nl2br(e($item['catatan_keputusan']))
+                                            : 'Alasan penolakan belum dicatat. Silakan hubungi Bagian Hukum.' ?></p>
+                                    </details>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php if (in_array($item['status'], ['ditempatkan', 'berjalan', 'selesai'], true)): ?>
+                                    <a class="button button-small pkl-action-button" href="index.php?page=surat-balasan&amp;id=<?= (int) $item['id'] ?>">Buka surat</a>
+                                <?php else: ?>-<?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
-                    <?php if (!$pengajuan): ?><tr><td colspan="4" class="pkl-empty">Belum ada pengajuan. Formulir pengajuan dapat diisi di atas.</td></tr><?php endif; ?>
+                    <?php if (!$pengajuan): ?><tr><td colspan="5" class="pkl-empty">Belum ada pengajuan. Formulir pengajuan dapat diisi di atas.</td></tr><?php endif; ?>
                     </tbody>
                 </table>
             </div>

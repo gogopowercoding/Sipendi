@@ -41,6 +41,12 @@ final class Router
                 }
                 (new $controllers[$role]())->index();
                 return;
+            case 'surat-balasan':
+                (new KesekretariatanController())->suratBalasan();
+                return;
+            case 'dokumen':
+                (new PklController())->dokumen();
+                return;
             default:
                 http_response_code(404);
                 View::render('errors/404', ['title' => 'Halaman tidak ditemukan']);

@@ -4,7 +4,7 @@ $tahunIni = date('Y');
 ?>
 <section class="secretariat-hero">
     <div class="secretariat-hero-copy">
-        <p class="secretariat-eyebrow">Area Kesekretariatan</p>
+        <p class="secretariat-eyebrow">Area Kepegawaian</p>
         <h1>Selamat datang,<br><?= e($namaPengguna) ?></h1>
         <p>Kelola penempatan pemohon, pantau jadwal kegiatan, dan tindak lanjuti pengajuan yang telah disetujui Bagian Hukum.</p>
         <div class="secretariat-hero-actions">
@@ -16,7 +16,7 @@ $tahunIni = date('Y');
         <div class="secretariat-hero-seal">S</div>
         <span class="secretariat-hero-orbit secretariat-hero-orbit-one"></span>
         <span class="secretariat-hero-orbit secretariat-hero-orbit-two"></span>
-        <div class="secretariat-hero-caption"><span> SIPENDI </span><small>Terintegrasi · Transparan · Akuntabel</small></div>
+        <div class="secretariat-hero-caption"><span>SIPENDI</span><small>Terintegrasi · Transparan · Akuntabel</small></div>
     </div>
 </section>
 
@@ -43,7 +43,7 @@ $tahunIni = date('Y');
     </a>
 </section>
 
-<section class="secretariat-stats" aria-label="Ringkasan kesekretariatan">
+<section class="secretariat-stats" aria-label="Ringkasan Kepegawaian">
     <article class="secretariat-stat">
         <span class="secretariat-stat-icon stat-green" aria-hidden="true">▤</span>
         <span class="secretariat-stat-copy"><small>Menunggu penempatan</small><strong><?= number_format($ringkasan['menunggu_penempatan']) ?></strong><span>Pengajuan disetujui</span></span>
@@ -66,24 +66,52 @@ $tahunIni = date('Y');
     <section class="secretariat-panel" id="antrean">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Perlu ditindaklanjuti</p><h2>Antrean Penempatan</h2></div>
-            <span class="secretariat-count"><?= number_format($ringkasan['menunggu_penempatan']) ?> pengajuan</span>
+            <span class="secretariat-count"><?= number_format($jumlahPerluPenempatan) ?> pengajuan</span>
         </div>
         <?php if ($antreanPenempatan): ?>
-            <div class="secretariat-table-wrap">
-                <table class="secretariat-table">
-                    <thead><tr><th>Pemohon</th><th>Layanan</th><th>Periode</th><th>Unit diminta</th></tr></thead>
-                    <tbody>
-                    <?php foreach ($antreanPenempatan as $item): ?>
-                        <tr>
-                            <td><strong><?= e($item['nama_pemohon']) ?></strong><small><?= e($item['nomor_pengajuan']) ?> · <?= e($item['instansi_asal']) ?></small></td>
-                            <td><?= e(JENIS_LABEL[$item['jenis']] ?? $item['jenis']) ?></td>
-                            <td><?= e(tgl($item['tgl_mulai'])) ?><small>s.d. <?= e(tgl($item['tgl_selesai'])) ?></small></td>
-                            <td><?= e($item['unit_diminta']) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
+            <?php foreach ($antreanPenempatan as $item): ?>
+                <article class="ops-card">
+                    <div class="ops-heading">
+                        <div>
+                            <p class="secretariat-eyebrow"><?= e($item['nomor_pengajuan']) ?></p>
+                            <h3><?= e($item['judul']) ?></h3>
+                        </div>
+                        <span><?= e(tgl($item['tgl_mulai'])) ?> – <?= e(tgl($item['tgl_selesai'])) ?></span>
+                    </div>
+                    <p><strong>Pemohon:</strong> <?= e($item['nama_pemohon']) ?> · <?= e($item['email']) ?></p>
+                    <p><strong>Asal:</strong> <?= e($item['instansi_asal']) ?> · <strong>Peserta:</strong> <?= (int) $item['jumlah_peserta'] ?></p>
+                    <?php if ($item['unit_diminta']): ?><p><strong>Preferensi unit:</strong> <?= e($item['unit_diminta']) ?></p><?php endif; ?>
+                    <?php if ($item['keterangan']): ?><p><?= nl2br(e($item['keterangan'])) ?></p><?php endif; ?>
+
+                    <form class="ops-form" method="post" action="index.php?page=dashboard">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
+                        <fieldset>
+                            <legend>Pilih unit untuk setiap peserta</legend>
+                            <div class="ops-participants">
+                                <?php foreach ($item['peserta'] as $peserta): ?>
+                                    <label class="ops-participant">
+                                        <span>
+                                            <strong><?= e($peserta['nama']) ?></strong>
+                                            <small><?= e($peserta['no_identitas']) ?><?= $peserta['program_studi'] ? ' · ' . e($peserta['program_studi']) : '' ?></small>
+                                        </span>
+                                        <select name="peserta_unit[<?= (int) $peserta['id'] ?>]" required>
+                                            <option value="">Pilih unit</option>
+                                            <?php foreach ($units as $unit): ?>
+                                                <option value="<?= (int) $unit['id'] ?>"><?= e($unit['nama']) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </fieldset>
+                        <label>Catatan penempatan
+                            <textarea name="catatan" rows="2" maxlength="2000" placeholder="Opsional"></textarea>
+                        </label>
+                        <button class="secretariat-button ops-submit" type="submit">Tetapkan penempatan &amp; buat surat dummy</button>
+                    </form>
+                </article>
+            <?php endforeach; ?>
         <?php else: ?>
             <p class="secretariat-empty">Belum ada pengajuan yang menunggu penempatan.</p>
         <?php endif; ?>

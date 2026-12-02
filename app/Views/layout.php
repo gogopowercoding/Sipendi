@@ -7,7 +7,8 @@
     <link rel="stylesheet" href="assets/app.css">
 </head>
 <?php
-$isKesekretariatanDashboard = Auth::role() === 'kesekretariatan' && ($title ?? '') === 'Dashboard Kesekretariatan';
+$isKesekretariatanDashboard = Auth::role() === 'kesekretariatan'
+    && in_array($title ?? '', ['Dashboard Kesekretariatan', 'Dashboard Kepegawaian'], true);
 $isHakimDashboard = Auth::role() === 'hakim' && ($title ?? '') === 'Dashboard Hakim';
 $bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHakimDashboard ? 'hakim-layout' : '');
 ?>
@@ -26,7 +27,7 @@ $bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHa
     </nav>
     <div class="secretariat-account">
         <span class="secretariat-account-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Auth::user()['nama'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
-        <span><strong><?= e(Auth::user()['nama']) ?></strong><small>Bagian Kesekretariatan</small></span>
+        <span><strong><?= e(Auth::user()['nama']) ?></strong><small>Kepegawaian</small></span>
         <form method="post" action="index.php?page=logout">
             <?= csrf_field() ?>
             <button class="button button-small button-quiet" type="submit">Keluar</button>

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Inti alur SIPENDI:
- *   pemohon ajukan -> hukum verifikasi -> kesekretariatan tempatkan -> hakim diberi info.
+ *   pemohon ajukan -> hukum verifikasi -> kepegawaian (role kesekretariatan) tempatkan -> hakim diberi info.
  * Semua perubahan status lewat ubahStatus() sehingga selalu tercatat di riwayat_status
  * dan hanya transisi yang sah yang diizinkan.
  */
@@ -38,6 +38,20 @@ final class PengajuanService
         $pdo->beginTransaction();
         $filePaths = [];
         try {
+            if ($jenis === 'pkl_magang') {
+                Database::one('SELECT id FROM users WHERE id = ? FOR UPDATE', [$pemohonId]);
+                $aktif = Database::one(
+                    "SELECT id FROM pengajuan
+                     WHERE pemohon_id = ? AND jenis = 'pkl_magang'
+                       AND status NOT IN ('ditolak', 'dibatalkan')
+                     LIMIT 1",
+                    [$pemohonId]
+                );
+                if ($aktif) {
+                    throw new DomainException('Anda masih memiliki permohonan PKL/Magang yang sedang diproses atau sudah disetujui.');
+                }
+            }
+
             $id = Database::insert(
                 'INSERT INTO pengajuan (nomor_pengajuan, pemohon_id, jenis, instansi_asal, judul, tgl_mulai, tgl_selesai,
                                         jumlah_peserta, keterangan, status, diajukan_at)
@@ -138,31 +152,60 @@ final class PengajuanService
     }
 
     // ------------------------------------------------------------------
-    // TAHAP 2 - KESEKRETARIATAN (PKL/Magang): penempatan unit
+    // TAHAP 2 - KEPEGAWAIAN (PKL/Magang): penempatan unit
     // ------------------------------------------------------------------
 
-    /** @param array<int,int> $alokasi [unit_id => jumlah peserta] */
-    public static function tempatkan(int $id, int $petugasId, array $alokasi, ?string $catatan = null): void
+    /** @param array<int,int|string> $pesertaUnit [peserta_id => unit_id] */
+    public static function tempatkan(int $id, int $petugasId, array $pesertaUnit, ?string $catatan = null): void
     {
-        $alokasi = array_filter(array_map('intval', $alokasi), fn ($n) => $n > 0);
-        if (!$alokasi) throw new DomainException('Pilih minimal satu unit.');
-        ksort($alokasi, SORT_NUMERIC);
-
-        self::transaksi(function () use ($id, $petugasId, $alokasi, $catatan) {
+        self::transaksi(function () use ($id, $petugasId, $pesertaUnit, $catatan) {
             $pj = self::kunci($id);
             if ($pj['jenis'] !== 'pkl_magang') throw new DomainException('Penempatan unit hanya untuk PKL/Magang.');
             if ($pj['status'] !== 'disetujui') throw new DomainException('Pengajuan belum disetujui Bagian Hukum.');
-            if (array_sum($alokasi) !== (int) $pj['jumlah_peserta']) {
-                throw new DomainException('Total alokasi (' . array_sum($alokasi) . ') harus sama dengan jumlah peserta (' . $pj['jumlah_peserta'] . ').');
+
+            $peserta = Database::all(
+                'SELECT id FROM pengajuan_peserta WHERE pengajuan_id = ? ORDER BY id FOR UPDATE',
+                [$id]
+            );
+            if (count($peserta) !== (int) $pj['jumlah_peserta'] || count($pesertaUnit) !== count($peserta)) {
+                throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
             }
+
+            $pesertaIds = array_map(static fn (array $row): int => (int) $row['id'], $peserta);
+            $alokasi = [];
+            $penempatanPerPeserta = [];
+            foreach ($pesertaUnit as $pesertaId => $unitId) {
+                if (!ctype_digit((string) $pesertaId) || !in_array((int) $pesertaId, $pesertaIds, true)) {
+                    throw new DomainException('Data peserta pada penempatan tidak valid.');
+                }
+                if (!is_scalar($unitId) || !ctype_digit((string) $unitId) || (int) $unitId < 1) {
+                    throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
+                }
+                $pesertaId = (int) $pesertaId;
+                $unitId = (int) $unitId;
+                $penempatanPerPeserta[$pesertaId] = $unitId;
+                $alokasi[$unitId] = ($alokasi[$unitId] ?? 0) + 1;
+            }
+            if (count($penempatanPerPeserta) !== count($pesertaIds)) {
+                throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
+            }
+            ksort($alokasi, SORT_NUMERIC);
 
             self::kunciKuota($alokasi, $pj['tgl_mulai'], $pj['tgl_selesai']);
             foreach ($alokasi as $unitId => $jumlah) {
+                $unit = Database::one('SELECT id FROM unit_penempatan WHERE id = ? AND aktif = 1', [$unitId]);
+                if (!$unit) throw new DomainException('Unit penempatan tidak valid atau sudah nonaktif.');
                 self::pastikanKuota((int) $unitId, $jumlah, $pj['tgl_mulai'], $pj['tgl_selesai']);
                 Database::run(
                     'INSERT INTO penempatan (pengajuan_id, unit_id, jumlah_peserta, tgl_mulai, tgl_selesai, ditetapkan_oleh, catatan)
                      VALUES (?,?,?,?,?,?,?)',
                     [$id, $unitId, $jumlah, $pj['tgl_mulai'], $pj['tgl_selesai'], $petugasId, $catatan]
+                );
+            }
+            foreach ($penempatanPerPeserta as $pesertaId => $unitId) {
+                Database::run(
+                    'UPDATE pengajuan_peserta SET unit_id = ? WHERE id = ? AND pengajuan_id = ?',
+                    [$unitId, $pesertaId, $id]
                 );
             }
 
@@ -185,7 +228,7 @@ final class PengajuanService
     }
 
     // ------------------------------------------------------------------
-    // Skripsi/TA & Narasumber: penunjukan hakim (oleh Hukum / Kesekretariatan)
+    // Skripsi/TA & Narasumber: penunjukan hakim (oleh Hukum / Kepegawaian)
     // ------------------------------------------------------------------
 
     public static function tunjukHakim(int $id, int $hakimId, string $peran, int $petugasId): void

@@ -1,15 +1,15 @@
 # SIPENDI — kerangka awal
 
-Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Fokus awalnya adalah struktur database, autentikasi dasar, dashboard, dan pemisahan area berdasarkan role. Layanan PKL/Magang menyediakan informasi, kuota bulanan, formulir pengajuan daring, unggah surat pengantar, serta pemantauan status. Pengelolaan kuota dan halaman operasional petugas masih menjadi tahap berikutnya.
+Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Layanan PKL/Magang menyediakan informasi, kuota bulanan, formulir pengajuan daring, unggah surat pengantar, serta pemantauan status. Dashboard operasional Hukum dan Kepegawaian tersedia untuk verifikasi, persetujuan, penempatan, dan surat balasan dummy.
 
 ## Menjalankan di XAMPP
 
 1. Letakkan folder proyek di `C:\xampp\htdocs\sipendi`.
 2. Jalankan Apache dan MySQL dari XAMPP.
-3. Buka phpMyAdmin, lalu impor `schema.sql` untuk membuat database dan tabel. Skema ini untuk database baru; impor ulang bukan mekanisme migrasi.
+3. Buka phpMyAdmin, lalu impor `schema.sql` untuk membuat database dan tabel. Skema ini untuk database baru; impor ulang bukan mekanisme migrasi. Jika database sudah dibuat sebelum fitur pembagian unit per peserta, jalankan `migration_20261202_penempatan_per_peserta.sql` satu kali.
 4. Salin `.env.example` menjadi `.env`, lalu sesuaikan kredensial MySQL.
 5. Buka `http://localhost/sipendi/`.
-6. Opsional: untuk data awal, buat hash dengan `php -r "echo password_hash('kata-sandi-demo', PASSWORD_DEFAULT);"`; ganti placeholder `__PASSWORD_HASH__` di `seed.sql`, lalu impor file tersebut. Seed hanya untuk database kosong/lokal. Role yang tersedia: `pemohon`, `hukum`, `kesekretariatan`, dan `hakim`.
+6. Opsional: untuk data awal, buat hash dengan `php -r "echo password_hash('kata-sandi-demo', PASSWORD_DEFAULT);"`; ganti placeholder `__PASSWORD_HASH__` di `seed.sql`, lalu impor file tersebut. Seed hanya untuk database kosong/lokal. Role yang tersedia: `pemohon`, `hukum`, `kesekretariatan` (ditampilkan sebagai Kepegawaian), dan `hakim`.
 
 PHP harus mengaktifkan ekstensi `pdo_mysql`. Folder `storage/uploads` digunakan kelak untuk dokumen; file dokumen tidak disimpan langsung di database.
 
@@ -45,7 +45,7 @@ schema.sql                 # Skema MySQL
 - `penugasan_hakim`: informasi atau penugasan hakim.
 - `riwayat_status`, `notifikasi`, `informasi`: jejak perubahan, pemberitahuan, dan konten beranda.
 
-Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kemudian `ditempatkan` oleh Kesekretariatan. Setelah penempatan, hakim di unit terkait menerima informasi. Pengajuan Skripsi/TA dan Narasumber juga tercatat dalam tabel pengajuan yang sama dengan detail khusus pada tabel anaknya.
+Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kemudian `ditempatkan` oleh Kepegawaian (kode role `kesekretariatan`). Hukum dapat menandai pengajuan dalam proses, menyetujui, atau menolak; keputusan proses/penolakan memerlukan catatan. Kepegawaian memilih unit aktif melalui dropdown untuk setiap peserta, lalu sistem memeriksa kuota berdasarkan total penempatan pada tiap unit. Penetapan menampilkan surat balasan dummy yang dapat dicetak; redaksi, nomor, kop, dan tanda tangan bukan format resmi dan perlu diganti saat template resmi tersedia. Pemohon juga dapat membuka surat dummy dari tabel status pengajuan setelah penempatan. Setelah penempatan, hakim di unit terkait menerima informasi. Pengajuan Skripsi/TA dan Narasumber juga tercatat dalam tabel pengajuan yang sama dengan detail khusus pada tabel anaknya.
 
 ## Rute awal
 
