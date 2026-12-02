@@ -40,7 +40,9 @@
                     <input type="hidden" name="kode_akses" value="<?= e((string) ($form['kode_akses'] ?? '')) ?>">
                     <button class="button" type="submit">Buat Akun Pemohon</button>
                 </form>
-            <?php elseif (in_array($pengajuan['status'], ['ditolak', 'dibatalkan'], true)): ?>
+            <?php elseif ($pengajuan['status'] === 'ditolak'): ?>
+                <p>Pengajuan ini tidak dapat digunakan untuk membuat akun.</p>
+            <?php elseif ($pengajuan['status'] === 'dibatalkan'): ?>
                 <p>Pengajuan ini tidak dapat digunakan untuk membuat akun.</p>
             <?php else: ?>
                 <p>Akun dapat dibuat setelah Bagian Hukum menyetujui permohonan.</p>

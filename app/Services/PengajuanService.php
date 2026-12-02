@@ -172,8 +172,11 @@ final class PengajuanService
         $data = Database::one(
             'SELECT pj.nomor_pengajuan, pj.judul, pj.status, pj.tgl_mulai, pj.tgl_selesai,
                     t.email, t.kode_akses_hash,
-                    (SELECT v.catatan FROM verifikasi_hukum v
-                     WHERE v.pengajuan_id = pj.id ORDER BY v.id DESC LIMIT 1) AS catatan_keputusan
+                    (SELECT vh.catatan
+                     FROM verifikasi_hukum vh
+                     WHERE vh.pengajuan_id = pj.id AND vh.keputusan = \'tolak\'
+                     ORDER BY vh.created_at DESC, vh.id DESC
+                     LIMIT 1) AS catatan_keputusan
              FROM pengajuan pj
              JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
              WHERE pj.nomor_pengajuan = ? AND pj.pemohon_id IS NULL',
