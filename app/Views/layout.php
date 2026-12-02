@@ -6,7 +6,53 @@
     <title><?= e($title ?? 'SIPENDI') ?> | SIPENDI</title>
     <link rel="stylesheet" href="assets/app.css">
 </head>
-<body>
+<?php $isKesekretariatanDashboard = Auth::role() === 'kesekretariatan' && ($title ?? '') === 'Dashboard Kesekretariatan'; ?>
+<body class="<?= $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : '' ?>">
+<?php if ($isKesekretariatanDashboard): ?>
+<header class="secretariat-topbar">
+    <a class="brand" href="index.php?page=home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
+    </a>
+    <nav class="secretariat-topnav" aria-label="Navigasi publik">
+        <a href="index.php?page=home">Beranda</a>
+        <a href="index.php?page=pkl">PKL / Magang</a>
+        <a href="index.php?page=riset">Penelitian</a>
+        <a href="index.php?page=narasumber">Narasumber</a>
+    </nav>
+    <div class="secretariat-account">
+        <span class="secretariat-account-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Auth::user()['nama'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
+        <span><strong><?= e(Auth::user()['nama']) ?></strong><small>Bagian Kesekretariatan</small></span>
+        <form method="post" action="index.php?page=logout">
+            <?= csrf_field() ?>
+            <button class="button button-small button-quiet" type="submit">Keluar</button>
+        </form>
+    </div>
+</header>
+<div class="secretariat-shell">
+    <aside class="secretariat-sidebar" aria-label="Menu dashboard">
+        <p class="secretariat-sidebar-label">MENU UTAMA</p>
+        <a class="is-current" href="index.php?page=dashboard" aria-current="page"><span aria-hidden="true">⌂</span>Dashboard</a>
+        <a href="#antrean"><span aria-hidden="true">▤</span>Antrean Penempatan</a>
+        <a href="#jadwal"><span aria-hidden="true">▦</span>Jadwal Penempatan</a>
+        <a href="#dokumen"><span aria-hidden="true">▧</span>Dokumen Terbaru</a>
+        <a href="#notifikasi"><span aria-hidden="true">♧</span>Notifikasi</a>
+        <a href="#rekap"><span aria-hidden="true">▥</span>Rekapitulasi</a>
+        <div class="secretariat-sidebar-note">
+            <span aria-hidden="true">✦</span>
+            <strong>Melayani dengan integritas</strong>
+            <small>Pengadilan Negeri Yogyakarta</small>
+        </div>
+    </aside>
+    <main class="secretariat-content">
+        <?php $notice = flash(); ?>
+        <?php if ($notice): ?>
+            <div class="notice <?= e($notice['type']) ?>" role="status"><?= e($notice['msg']) ?></div>
+        <?php endif; ?>
+        <?= $content ?>
+    </main>
+</div>
+<?php else: ?>
 <header class="site-header">
     <a class="brand" href="index.php?page=home">
         <span class="brand-mark" aria-hidden="true">S</span>
@@ -40,5 +86,6 @@
     <?= $content ?>
 </main>
 <footer class="site-footer">SIPENDI · Pengadilan Negeri Yogyakarta</footer>
+<?php endif; ?>
 </body>
 </html>

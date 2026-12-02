@@ -29,4 +29,107 @@ final class DashboardModel
 
         return (int) ($row['jumlah'] ?? 0);
     }
+
+    /** @return array<string,int> */
+    public static function ringkasanKesekretariatan(int $userId): array
+    {
+        $row = Database::one(
+            "SELECT
+                (SELECT COUNT(*) FROM pengajuan WHERE status = 'disetujui') AS menunggu_penempatan,
+                (SELECT COUNT(pn.id)
+                 FROM penempatan pn
+                 JOIN pengajuan pj ON pj.id = pn.pengajuan_id
+                 WHERE pj.status IN ('ditempatkan', 'berjalan')) AS penempatan_aktif,
+                (SELECT COUNT(*) FROM penempatan WHERE YEAR(created_at) = YEAR(CURDATE())) AS penempatan_tahun_ini,
+                (SELECT COUNT(*) FROM notifikasi WHERE user_id = ? AND dibaca_at IS NULL) AS notifikasi_baru",
+            [$userId]
+        );
+
+        return [
+            'menunggu_penempatan' => (int) ($row['menunggu_penempatan'] ?? 0),
+            'penempatan_aktif' => (int) ($row['penempatan_aktif'] ?? 0),
+            'penempatan_tahun_ini' => (int) ($row['penempatan_tahun_ini'] ?? 0),
+            'notifikasi_baru' => (int) ($row['notifikasi_baru'] ?? 0),
+        ];
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public static function antreanPenempatan(): array
+    {
+        return Database::all(
+            "SELECT pj.nomor_pengajuan, pj.instansi_asal, pj.judul, pj.jenis,
+                    pj.tgl_mulai, pj.tgl_selesai, u.nama AS nama_pemohon,
+                    COALESCE(unit.nama, 'Belum ditentukan') AS unit_diminta
+             FROM pengajuan pj
+             JOIN users u ON u.id = pj.pemohon_id
+             LEFT JOIN pengajuan_pkl pkl ON pkl.pengajuan_id = pj.id
+             LEFT JOIN unit_penempatan unit ON unit.id = pkl.unit_diminta_id
+             WHERE pj.status = 'disetujui'
+             ORDER BY COALESCE(pj.diajukan_at, pj.created_at) ASC
+             LIMIT 5"
+        );
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public static function jadwalPenempatan(): array
+    {
+        return Database::all(
+            "SELECT pj.nomor_pengajuan, pj.judul, pj.instansi_asal, u.nama AS nama_pemohon,
+                    unit.nama AS nama_unit, pn.tgl_mulai, pn.tgl_selesai
+             FROM penempatan pn
+             JOIN pengajuan pj ON pj.id = pn.pengajuan_id
+             JOIN users u ON u.id = pj.pemohon_id
+             JOIN unit_penempatan unit ON unit.id = pn.unit_id
+             WHERE pj.status IN ('ditempatkan', 'berjalan')
+               AND pn.tgl_selesai >= CURDATE()
+             ORDER BY pn.tgl_mulai ASC
+             LIMIT 5"
+        );
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public static function notifikasiTerbaru(int $userId): array
+    {
+        return Database::all(
+            'SELECT judul, pesan, dibaca_at, created_at
+             FROM notifikasi
+             WHERE user_id = ?
+             ORDER BY created_at DESC
+             LIMIT 5',
+            [$userId]
+        );
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    public static function dokumenTerbaru(): array
+    {
+        return Database::all(
+            "SELECT d.nama_asli, d.jenis, d.created_at, pj.nomor_pengajuan
+             FROM pengajuan_dokumen d
+             JOIN pengajuan pj ON pj.id = d.pengajuan_id
+             WHERE pj.status IN ('disetujui', 'ditempatkan', 'berjalan', 'selesai')
+             ORDER BY d.created_at DESC
+             LIMIT 5"
+        );
+    }
+
+    /** @return array<string,int> */
+    public static function rekapLayananKesekretariatan(): array
+    {
+        $row = Database::one(
+            "SELECT
+                COUNT(CASE WHEN jenis = 'pkl_magang' THEN 1 END) AS pkl_magang,
+                COUNT(CASE WHEN jenis = 'skripsi_ta' THEN 1 END) AS skripsi_ta,
+                COUNT(CASE WHEN jenis = 'narasumber' THEN 1 END) AS narasumber
+             FROM pengajuan
+             WHERE YEAR(created_at) = YEAR(CURDATE())
+               AND status IN ('disetujui', 'ditempatkan', 'berjalan', 'selesai')"
+        );
+
+        return [
+            'pkl_magang' => (int) ($row['pkl_magang'] ?? 0),
+            'skripsi_ta' => (int) ($row['skripsi_ta'] ?? 0),
+            'narasumber' => (int) ($row['narasumber'] ?? 0),
+        ];
+    }
 }
