@@ -26,6 +26,9 @@ final class HukumController
                 redirect('dashboard');
             } catch (DomainException | InvalidArgumentException $e) {
                 $error = $e->getMessage();
+            } catch (RuntimeException $e) {
+                error_log('Gagal memproses keputusan hukum: ' . $e->getMessage());
+                $error = 'Keputusan belum disimpan karena surat balasan gagal dibuat. Periksa instalasi PDF dan aset surat resmi.';
             }
         }
 

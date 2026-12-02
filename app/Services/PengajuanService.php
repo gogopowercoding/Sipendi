@@ -212,6 +212,20 @@ final class PengajuanService
                 'UPDATE pengajuan_dokumen SET diunggah_oleh = ? WHERE pengajuan_id = ? AND diunggah_oleh IS NULL',
                 [$userId, $data['id']]
             );
+            $suratBalasan = Database::one(
+                "SELECT id FROM pengajuan_dokumen
+                 WHERE pengajuan_id = ? AND jenis = 'surat_balasan'
+                 LIMIT 1",
+                [$data['id']]
+            );
+            if ($suratBalasan) {
+                self::notif(
+                    $userId,
+                    (int) $data['id'],
+                    'Surat balasan tersedia',
+                    'Surat balasan pengajuan Anda dapat diunduh dari dashboard.'
+                );
+            }
             Database::run('DELETE FROM pengajuan_pemohon_tamu WHERE pengajuan_id = ?', [$data['id']]);
             $pdo->commit();
             return $userId;
@@ -302,21 +316,41 @@ final class PengajuanService
         if ($keputusan !== 'setuju' && trim((string) $catatan) === '') throw new DomainException('Catatan wajib diisi untuk keputusan proses/tolak.');
 
         $statusBaru = ['setuju' => 'disetujui', 'proses' => 'dalam_proses', 'tolak' => 'ditolak'][$keputusan];
+        $generatedPath = null;
+        try {
+            self::transaksi(function () use ($id, $verifikatorId, $keputusan, $catatan, $statusBaru, &$generatedPath) {
+                $pj = self::kunci($id);
+                self::ubahStatus($id, $pj['status'], $statusBaru, $verifikatorId, $catatan);
+                Database::run('INSERT INTO verifikasi_hukum (pengajuan_id, verifikator_id, keputusan, catatan) VALUES (?,?,?,?)',
+                    [$id, $verifikatorId, $keputusan, $catatan]);
 
-        self::transaksi(function () use ($id, $verifikatorId, $keputusan, $catatan, $statusBaru) {
-            $pj = self::kunci($id);
-            self::ubahStatus($id, $pj['status'], $statusBaru, $verifikatorId, $catatan);
-            Database::run('INSERT INTO verifikasi_hukum (pengajuan_id, verifikator_id, keputusan, catatan) VALUES (?,?,?,?)',
-                [$id, $verifikatorId, $keputusan, $catatan]);
+                if ($pj['pemohon_id'] !== null) {
+                    self::notif((int) $pj['pemohon_id'], $id, 'Hasil verifikasi: ' . STATUS_LABEL[$statusBaru], $catatan);
+                }
+                if ($statusBaru === 'disetujui') {
+                    $aksi = $pj['jenis'] === 'pkl_magang' ? 'menunggu penempatan' : 'menunggu penunjukan hakim';
+                    self::notifRole('kesekretariatan', $id, 'Pengajuan disetujui Hukum', self::JENIS($pj['jenis']) . ' ' . $aksi . '.');
 
-            if ($pj['pemohon_id'] !== null) {
-                self::notif((int) $pj['pemohon_id'], $id, 'Hasil verifikasi: ' . STATUS_LABEL[$statusBaru], $catatan);
+                    if ($pj['jenis'] === 'pkl_magang') {
+                        $surat = SuratBalasanService::terbitkan($id);
+                        $generatedPath = $surat['absolute_path'];
+                        if ($pj['pemohon_id'] !== null) {
+                            self::notif(
+                                (int) $pj['pemohon_id'],
+                                $id,
+                                'Surat balasan tersedia',
+                                'Surat balasan pengajuan PKL/Magang dapat diunduh dari dashboard.'
+                            );
+                        }
+                    }
+                }
+            });
+        } catch (Throwable $e) {
+            if ($generatedPath !== null && is_file($generatedPath) && !unlink($generatedPath)) {
+                error_log('Gagal menghapus surat balasan yang transaksinya dibatalkan: ' . $generatedPath);
             }
-            if ($statusBaru === 'disetujui') {
-                $aksi = $pj['jenis'] === 'pkl_magang' ? 'menunggu penempatan' : 'menunggu penunjukan hakim';
-                self::notifRole('kesekretariatan', $id, 'Pengajuan disetujui Hukum', self::JENIS($pj['jenis']) . ' ' . $aksi . '.');
-            }
-        });
+            throw $e;
+        }
     }
 
     // ------------------------------------------------------------------

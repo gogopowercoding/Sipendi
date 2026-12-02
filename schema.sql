@@ -202,7 +202,7 @@ CREATE TABLE pengajuan_narasumber (
 CREATE TABLE pengajuan_dokumen (
   id            INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   pengajuan_id  INT UNSIGNED NOT NULL,
-  jenis         ENUM('surat_pengantar','proposal','identitas','surat_tugas','sertifikat','lainnya') NOT NULL,
+  jenis         ENUM('surat_pengantar','surat_balasan','proposal','identitas','surat_tugas','sertifikat','lainnya') NOT NULL,
   nama_asli     VARCHAR(255) NOT NULL,
   path          VARCHAR(255) NOT NULL COMMENT 'relatif terhadap storage/uploads',
   mime          VARCHAR(100) NOT NULL,
@@ -212,6 +212,13 @@ CREATE TABLE pengajuan_dokumen (
   CONSTRAINT fk_pd_pj   FOREIGN KEY (pengajuan_id)  REFERENCES pengajuan(id) ON DELETE CASCADE,
   CONSTRAINT fk_pd_user FOREIGN KEY (diunggah_oleh) REFERENCES users(id),
   INDEX idx_pd_pj (pengajuan_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE surat_balasan (
+  pengajuan_id INT UNSIGNED PRIMARY KEY,
+  nomor_surat  VARCHAR(60) NOT NULL UNIQUE,
+  created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_sb_pj FOREIGN KEY (pengajuan_id) REFERENCES pengajuan(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

@@ -371,9 +371,22 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 }
 .secretariat-dashboard-page { background: #f3f6f4; }
 .secretariat-topbar { position: sticky; top: 0; z-index: 5; display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 24px; padding: 10px clamp(20px, 3vw, 46px); border-bottom: 1px solid #e8eee9; background: #fff; box-shadow: 0 3px 14px #183a3010; }
-.secretariat-topnav { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 32px); }
-.secretariat-topnav a { color: #314b46; font-size: .86rem; font-weight: 700; }
-.secretariat-topnav a:first-child { color: var(--green); }
+.secretariat-tools { display: flex; align-items: center; gap: 14px; }
+.secretariat-search { position: relative; display: flex; width: clamp(190px, 19vw, 260px); height: 40px; align-items: center; padding: 0 6px 0 13px; border: 1px solid #dfe7e2; border-radius: 22px; background: #fff; }
+.secretariat-search:focus-within { outline: 3px solid #d6a838; outline-offset: 3px; }
+.secretariat-search .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.secretariat-search input { width: 100%; min-width: 0; height: 100%; padding: 0 7px 0 0; border: 0; outline: 0; background: transparent; color: #243f37; font: inherit; font-size: .78rem; }
+.secretariat-search input::placeholder { color: #89968f; }
+.secretariat-search input:focus-visible { outline: 0; }
+.secretariat-search button { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #244b3e; cursor: pointer; }
+.secretariat-search button:hover { background: #edf4ef; }
+.secretariat-search button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2; }
+.secretariat-search-status { position: absolute; top: calc(100% + 7px); right: 0; z-index: 8; width: max-content; max-width: 260px; padding: 6px 10px; border: 1px solid #dfe7e2; border-radius: 7px; background: white; box-shadow: 0 5px 14px #183a3015; color: #52635c; font-size: .7rem; }
+.secretariat-search-status:empty { display: none; }
+.secretariat-notification-button { position: relative; display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 50%; color: #244b3e; }
+.secretariat-notification-button:hover { background: #edf4ef; color: #173b36; }
+.secretariat-notification-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.secretariat-notification-badge { position: absolute; top: 0; right: 0; display: grid; min-width: 17px; height: 17px; place-items: center; padding: 0 4px; border: 2px solid white; border-radius: 10px; background: #d94343; color: white; font-size: .58rem; font-weight: 800; line-height: 1; }
 .secretariat-account { display: flex; align-items: center; gap: 10px; }
 .secretariat-account > span:nth-child(2) { display: grid; }
 .secretariat-account strong { max-width: 180px; overflow: hidden; color: #233d37; font-size: .83rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -477,13 +490,13 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .secretariat-recap-list b { color: #173b36; font-size: 1.1rem; }
 
 @media (max-width: 1100px) {
+    .secretariat-topbar { flex-wrap: wrap; gap: 10px 18px; }
+    .secretariat-tools { margin-left: auto; }
     .secretariat-shell { grid-template-columns: 210px minmax(0, 1fr); }
     .secretariat-quick-actions, .secretariat-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .secretariat-dashboard-grid { grid-template-columns: minmax(0, 1fr) minmax(260px, .85fr); }
 }
 @media (max-width: 820px) {
-    .secretariat-topbar { flex-wrap: wrap; gap: 10px 18px; }
-    .secretariat-topnav { order: 3; width: 100%; justify-content: center; padding-top: 9px; border-top: 1px solid #edf0ea; }
     .secretariat-shell { display: block; }
     .secretariat-sidebar { position: sticky; top: 0; z-index: 4; height: auto; flex-direction: row; overflow-x: auto; gap: 5px; padding: 8px 12px; }
     .secretariat-sidebar-label, .secretariat-sidebar-note { display: none; }
@@ -495,9 +508,11 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 }
 @media (max-width: 640px) {
     .secretariat-topbar { position: relative; padding: 10px 4%; }
-    .secretariat-topnav { justify-content: flex-start; gap: 16px; overflow-x: auto; }
-    .secretariat-topnav a { flex: 0 0 auto; font-size: .78rem; }
-    .secretariat-account { gap: 7px; }
+    .secretariat-tools { width: 100%; margin-left: 0; gap: 7px; }
+    .secretariat-search { width: auto; height: 36px; flex: 1; padding-left: 10px; }
+    .secretariat-search input { font-size: .7rem; }
+    .secretariat-notification-button { width: 33px; height: 33px; flex-basis: 33px; }
+    .secretariat-account { gap: 7px; margin-left: auto; }
     .secretariat-account strong { max-width: 105px; font-size: .75rem; }
     .secretariat-account small { font-size: .63rem; }
     .secretariat-account-avatar { width: 33px; height: 33px; flex-basis: 33px; }

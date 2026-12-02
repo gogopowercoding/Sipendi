@@ -18,19 +18,29 @@ $bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHa
         <span class="brand-mark" aria-hidden="true">S</span>
         <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
     </a>
-    <nav class="secretariat-topnav" aria-label="Navigasi publik">
-        <a href="index.php?page=home">Beranda</a>
-        <a href="index.php?page=pkl">PKL / Magang</a>
-        <a href="index.php?page=riset">Penelitian</a>
-        <a href="index.php?page=narasumber">Narasumber</a>
-    </nav>
-    <div class="secretariat-account">
-        <span class="secretariat-account-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Auth::user()['nama'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
-        <span><strong><?= e(Auth::user()['nama']) ?></strong><small>Bagian Kesekretariatan</small></span>
-        <form method="post" action="index.php?page=logout">
-            <?= csrf_field() ?>
-            <button class="button button-small button-quiet" type="submit">Keluar</button>
+    <div class="secretariat-tools">
+        <form class="secretariat-search" id="secretariat-search" role="search">
+            <label class="visually-hidden" for="secretariat-search-input">Cari informasi dashboard</label>
+            <input id="secretariat-search-input" type="search" placeholder="Cari informasi..." autocomplete="off">
+            <button type="submit" aria-label="Cari">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+            </button>
+            <span class="secretariat-search-status" id="secretariat-search-status" role="status" aria-live="polite"></span>
         </form>
+        <a class="secretariat-notification-button" href="#notifikasi" aria-label="Notifikasi, <?= number_format($ringkasan['notifikasi_baru']) ?> belum dibaca" title="Lihat notifikasi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
+            <?php if ($ringkasan['notifikasi_baru'] > 0): ?>
+                <span class="secretariat-notification-badge"><?= $ringkasan['notifikasi_baru'] > 9 ? '9+' : number_format($ringkasan['notifikasi_baru']) ?></span>
+            <?php endif; ?>
+        </a>
+        <div class="secretariat-account">
+            <span class="secretariat-account-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Auth::user()['nama'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
+            <span><strong><?= e(Auth::user()['nama']) ?></strong><small>Bagian Kesekretariatan</small></span>
+            <form method="post" action="index.php?page=logout">
+                <?= csrf_field() ?>
+                <button class="button button-small button-quiet" type="submit">Keluar</button>
+            </form>
+        </div>
     </div>
 </header>
 <div class="secretariat-shell">
@@ -56,6 +66,37 @@ $bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHa
         <?= $content ?>
     </main>
 </div>
+<script>
+    const secretariatSearch = document.getElementById('secretariat-search');
+    const secretariatSearchInput = document.getElementById('secretariat-search-input');
+    const secretariatSearchStatus = document.getElementById('secretariat-search-status');
+    const secretariatSearchItems = document.querySelectorAll(
+        '.secretariat-table tbody tr, .secretariat-notification-list li, .secretariat-schedule-item, .secretariat-recap-list > div'
+    );
+
+    function filterSecretariatDashboard() {
+        const query = secretariatSearchInput.value.trim().toLocaleLowerCase('id-ID');
+        let matches = 0;
+
+        secretariatSearchItems.forEach((item) => {
+            const isMatch = query === '' || item.textContent.toLocaleLowerCase('id-ID').includes(query);
+            item.style.display = isMatch ? '' : 'none';
+            if (isMatch && query !== '') matches += 1;
+        });
+
+        secretariatSearchStatus.textContent = query === ''
+            ? ''
+            : matches === 0
+                ? 'Tidak ada informasi yang cocok.'
+                : `${matches} hasil ditemukan.`;
+    }
+
+    secretariatSearch.addEventListener('submit', (event) => {
+        event.preventDefault();
+        filterSecretariatDashboard();
+    });
+    secretariatSearchInput.addEventListener('input', filterSecretariatDashboard);
+</script>
 <?php elseif ($isHakimDashboard): ?>
     <?php $notice = flash(); ?>
     <?php if ($notice): ?>

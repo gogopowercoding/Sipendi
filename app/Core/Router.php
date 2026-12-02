@@ -47,6 +47,9 @@ final class Router
                 }
                 (new $controllers[$role]())->index();
                 return;
+            case 'dokumen-balasan':
+                (new PemohonController())->dokumenBalasan();
+                return;
             case 'dokumen-pengajuan':
                 (new HukumController())->dokumen();
                 return;

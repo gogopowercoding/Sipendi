@@ -8,12 +8,13 @@ Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Layanan PKL/
 2. Jalankan Apache dan MySQL dari XAMPP.
 3. Buka phpMyAdmin, lalu impor `schema.sql` untuk membuat database dan tabel. Skema ini untuk database baru; impor ulang bukan mekanisme migrasi.
 4. Salin `.env.example` menjadi `.env`, lalu sesuaikan kredensial MySQL.
+5. Jalankan `composer install` untuk memasang pustaka pembuat PDF.
 6. Buka `http://localhost/sipendi/`.
 7. Opsional: untuk data awal, buat hash dengan `php -r "echo password_hash('kata-sandi-demo', PASSWORD_DEFAULT);"`; ganti placeholder `__PASSWORD_HASH__` di `seed.sql`, lalu impor file tersebut. Seed hanya untuk database kosong/lokal. Role yang tersedia: `pemohon`, `hukum`, `kesekretariatan`, dan `hakim`.
 
-Untuk database lama yang sudah berisi data, jangan impor ulang `schema.sql`; jalankan migrasi `migrations/20261202_pengajuan_tamu.sql` satu kali.
+Untuk database lama yang sudah berisi data, jangan impor ulang `schema.sql`; jalankan migrasi yang belum diterapkan berurutan: `migrations/20261202_pengajuan_tamu.sql`, lalu `migrations/20261203_surat_balasan.sql`.
 
-PHP harus mengaktifkan ekstensi `pdo_mysql`. Folder `storage/uploads` digunakan kelak untuk dokumen; file dokumen tidak disimpan langsung di database.
+PHP harus mengaktifkan ekstensi `pdo_mysql` dan `fileinfo`. Folder `storage/uploads` menyimpan dokumen, sedangkan aset kop/tanda tangan/stempel resmi opsional disimpan di `storage/official-assets` dan diatur melalui `.env`. Tanpa aset pejabat yang disahkan, PDF dibuat dengan placeholder tanda tangan/stempel.
 
 ## Struktur
 
@@ -44,6 +45,7 @@ schema.sql                 # Skema MySQL
 - `pengajuan` dan tabel detail `pengajuan_pkl`, `pengajuan_skripsi`, `pengajuan_narasumber`: pengajuan tiap layanan.
 - `pengajuan_pemohon_tamu`: data pemohon tanpa akun dan hash kode akses sampai akun diklaim.
 - `pengajuan_dokumen`: metadata surat pengantar dan dokumen pendukung.
+- `surat_balasan`: nomor dan status penerbitan surat balasan PKL/Magang; PDF tersimpan sebagai dokumen privat.
 - `verifikasi_hukum`: keputusan Bagian Hukum.
 - `penempatan`, `kuota_unit`: penempatan oleh Kesekretariatan dan kuota.
 - `penugasan_hakim`: informasi atau penugasan hakim.
@@ -52,6 +54,8 @@ schema.sql                 # Skema MySQL
 Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kemudian `ditempatkan` oleh Kesekretariatan. Setelah penempatan, hakim di unit terkait menerima informasi. Pengajuan Skripsi/TA dan Narasumber juga tercatat dalam tabel pengajuan yang sama dengan detail khusus pada tabel anaknya.
 
 Untuk PKL/Magang, nomor pengajuan dan kode akses acak 12 karakter ditampilkan satu kali dalam pop-up setelah formulir dikirim. Kode disimpan dalam bentuk hash. Pemohon menggunakan nomor pengajuan dan kode tersebut untuk memantau status, lalu membuat akun setelah Hukum menyetujui permohonan.
+
+Saat Hukum menyetujui pengajuan PKL/Magang, SIPENDI membuat PDF surat balasan privat. Pemohon berakun menerima notifikasi dan tautan unduhan di dashboard; pendaftar tamu menerima dokumen setelah pengajuan diklaim saat membuat akun. Nomor surat otomatis memakai format `SIPENDI/PKL/{tahun}/{id-pengajuan}`. Aset resmi opsional harus berada di `storage/official-assets`; nama/jabatan pejabat diatur melalui `.env`.
 
 ## Rute awal
 

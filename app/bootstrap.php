@@ -7,6 +7,11 @@ date_default_timezone_set('Asia/Jakarta');
 define('BASE_PATH', dirname(__DIR__));
 define('UPLOAD_PATH', BASE_PATH . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads');
 
+$composerAutoload = BASE_PATH . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
+if (is_file($composerAutoload)) {
+    require_once $composerAutoload;
+}
+
 // Muat .env sederhana
 $envFile = BASE_PATH . '/.env';
 if (is_file($envFile)) {
@@ -26,6 +31,7 @@ require_once __DIR__ . '/Core/Database.php';
 require_once __DIR__ . '/Core/helpers.php';
 require_once __DIR__ . '/Core/Auth.php';
 require_once __DIR__ . '/Services/PengajuanService.php';
+require_once __DIR__ . '/Services/SuratBalasanService.php';
 require_once __DIR__ . '/Core/View.php';
 require_once __DIR__ . '/Models/DashboardModel.php';
 require_once __DIR__ . '/Models/PklModel.php';

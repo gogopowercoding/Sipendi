@@ -101,6 +101,20 @@ final class DashboardModel
     }
 
     /** @return array<int,array<string,mixed>> */
+    public static function suratBalasanPemohon(int $userId): array
+    {
+        return Database::all(
+            "SELECT d.id, d.nama_asli, d.created_at, pj.nomor_pengajuan, sb.nomor_surat
+             FROM surat_balasan sb
+             JOIN pengajuan pj ON pj.id = sb.pengajuan_id
+             JOIN pengajuan_dokumen d ON d.pengajuan_id = pj.id AND d.jenis = 'surat_balasan'
+             WHERE pj.pemohon_id = ? AND d.diunggah_oleh = ?
+             ORDER BY d.created_at DESC",
+            [$userId, $userId]
+        );
+    }
+
+    /** @return array<int,array<string,mixed>> */
     public static function dokumenTerbaru(): array
     {
         return Database::all(
