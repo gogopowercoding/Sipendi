@@ -1,0 +1,64 @@
+<section class="page-heading">
+    <p class="eyebrow">Area internal</p>
+    <h1>Penunjukkan Hakim</h1>
+    <p>Tunjuk hakim untuk pengajuan yang telah disetujui. Daftar pengajuan dan dokumen bersumber dari data SIPENDI.</p>
+</section>
+
+<section class="section">
+    <?php if ($error): ?><div class="notice error" role="alert"><?= e($error) ?></div><?php endif; ?>
+    <h2>Pengajuan siap ditangani</h2>
+    <?php if (!$pengajuan): ?>
+        <div class="card"><p>Tidak ada pengajuan yang menunggu penunjukkan hakim.</p></div>
+    <?php endif; ?>
+    <?php foreach ($pengajuan as $item): ?>
+        <article class="card ops-card">
+            <div class="ops-heading">
+                <div>
+                    <p class="eyebrow"><?= e(JENIS_LABEL[$item['jenis']] ?? $item['jenis']) ?> · <?= e($item['nomor_pengajuan']) ?> · <?= e(STATUS_LABEL[$item['status']] ?? $item['status']) ?></p>
+                    <h3><?= e($item['judul']) ?></h3>
+                </div>
+                <span><?= e(tgl($item['tgl_mulai'])) ?> – <?= e(tgl($item['tgl_selesai'])) ?></span>
+            </div>
+            <p><strong>Instansi:</strong> <?= e($item['instansi_asal']) ?></p>
+            <p><strong>Hakim yang telah ditunjuk:</strong> <?= e($item['hakim_ditunjuk']) ?></p>
+            <div class="ops-documents">
+                <strong>Dokumen pengajuan</strong>
+                <?php if (!$item['dokumen']): ?>
+                    <span>Tidak ada dokumen terlampir.</span>
+                <?php else: ?>
+                    <?php foreach ($item['dokumen'] as $dokumen): ?>
+                        <a class="button button-small button-outline" href="index.php?page=dokumen-pengajuan&amp;id=<?= (int) $dokumen['id'] ?>">
+                            Unduh · <?= e($dokumen['nama_asli']) ?> (<?= e($dokumen['jenis']) ?>)
+                        </a>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+            <?php if ($hakim): ?>
+                <form class="ops-form" method="post" action="index.php?page=hukum-penunjukkan-hakim">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
+                    <label>Hakim
+                        <select name="hakim_id" required>
+                            <option value="">Pilih hakim</option>
+                            <?php foreach ($hakim as $calon): ?>
+                                <option value="<?= (int) $calon['id'] ?>"><?= e($calon['nama_lengkap']) ?> · <?= e($calon['jabatan']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label>Peran
+                        <select name="peran" required>
+                            <option value="">Pilih peran</option>
+                            <option value="pembimbing">Pembimbing</option>
+                            <option value="narasumber">Narasumber</option>
+                            <option value="pemateri">Pemateri</option>
+                            <option value="pendamping_pkl">Pendamping PKL</option>
+                        </select>
+                    </label>
+                    <button class="button" type="submit">Simpan penunjukkan</button>
+                </form>
+            <?php else: ?>
+                <p class="secretariat-empty">Belum ada hakim aktif yang dapat dipilih.</p>
+            <?php endif; ?>
+        </article>
+    <?php endforeach; ?>
+</section>

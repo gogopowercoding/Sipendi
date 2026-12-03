@@ -10,7 +10,21 @@
 $isKesekretariatanDashboard = Auth::role() === 'kesekretariatan'
     && in_array($title ?? '', ['Dashboard Kesekretariatan', 'Dashboard Kepegawaian'], true);
 $isHakimDashboard = Auth::role() === 'hakim' && ($title ?? '') === 'Dashboard Hakim';
-$bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHakimDashboard ? 'hakim-layout' : '');
+$isHukumPage = Auth::role() === 'hukum'
+    && in_array((string) ($_GET['page'] ?? ''), [
+        'dashboard',
+        'hukum-verifikasi',
+        'hukum-kegiatan',
+        'hukum-penunjukkan-hakim',
+        'hukum-pelatihan-hakim',
+        'hukum-jadwal-kegiatan',
+        'hukum-laporan',
+        'hukum-dokumentasi',
+        'dokumen-pengajuan',
+    ], true);
+$bodyClass = $isKesekretariatanDashboard
+    ? 'secretariat-dashboard-page'
+    : ($isHakimDashboard ? 'hakim-layout' : ($isHukumPage ? 'secretariat-dashboard-page' : ''));
 ?>
 <body class="<?= e($bodyClass) ?>">
 <?php if ($isKesekretariatanDashboard): ?>
@@ -98,6 +112,59 @@ $bodyClass = $isKesekretariatanDashboard ? 'secretariat-dashboard-page' : ($isHa
     });
     secretariatSearchInput.addEventListener('input', filterSecretariatDashboard);
 </script>
+<?php elseif ($isHukumPage): ?>
+    <?php
+    $currentHukumPage = (string) ($_GET['page'] ?? 'dashboard');
+    $hukumMenu = [
+        ['page' => 'dashboard', 'label' => 'Beranda', 'icon' => '⌂'],
+        ['page' => 'hukum-verifikasi', 'label' => 'Verifikasi Pengajuan', 'icon' => '▤'],
+        ['page' => 'hukum-kegiatan', 'label' => 'Manajemen Kegiatan', 'icon' => '▤'],
+        ['page' => 'hukum-penunjukkan-hakim', 'label' => 'Penunjukkan Hakim', 'icon' => '♧'],
+        ['page' => 'hukum-pelatihan-hakim', 'label' => 'Data Pelatihan Hakim', 'icon' => '▧'],
+        ['page' => 'hukum-jadwal-kegiatan', 'label' => 'Jadwal Kegiatan', 'icon' => '▦'],
+        ['page' => 'hukum-laporan', 'label' => 'Laporan', 'icon' => '▥'],
+        ['page' => 'hukum-dokumentasi', 'label' => 'Dokumentasi', 'icon' => '▧'],
+    ];
+    ?>
+<header class="secretariat-topbar">
+    <a class="brand" href="index.php?page=home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
+    </a>
+    <div class="secretariat-tools">
+        <div class="secretariat-account">
+            <span class="secretariat-account-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Auth::user()['nama'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
+            <span><strong><?= e(Auth::user()['nama']) ?></strong><small>Bagian Hukum</small></span>
+            <form method="post" action="index.php?page=logout">
+                <?= csrf_field() ?>
+                <button class="button button-small button-quiet" type="submit">Keluar</button>
+            </form>
+        </div>
+    </div>
+</header>
+<div class="secretariat-shell">
+    <aside class="secretariat-sidebar" aria-label="Menu dashboard Bagian Hukum">
+        <p class="secretariat-sidebar-label">MENU UTAMA</p>
+        <?php foreach ($hukumMenu as $menu): ?>
+            <?php $isCurrent = $currentHukumPage === $menu['page']; ?>
+            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($menu['page']) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+                <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
+            </a>
+        <?php endforeach; ?>
+        <div class="secretariat-sidebar-note">
+            <span aria-hidden="true">✦</span>
+            <strong>Melayani dengan integritas</strong>
+            <small>Pengadilan Negeri Yogyakarta</small>
+        </div>
+    </aside>
+    <main class="secretariat-content">
+        <?php $notice = flash(); ?>
+        <?php if ($notice): ?>
+            <div class="notice <?= e($notice['type']) ?>" role="status"><?= e($notice['msg']) ?></div>
+        <?php endif; ?>
+        <?= $content ?>
+    </main>
+</div>
 <?php elseif ($isHakimDashboard): ?>
     <?php $notice = flash(); ?>
     <?php if ($notice): ?>

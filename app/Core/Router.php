@@ -47,6 +47,27 @@ final class Router
                 }
                 (new $controllers[$role]())->index();
                 return;
+            case 'hukum-verifikasi':
+                (new HukumController())->verifikasiPengajuan();
+                return;
+            case 'hukum-kegiatan':
+                (new HukumController())->manajemenKegiatan();
+                return;
+            case 'hukum-penunjukkan-hakim':
+                (new HukumController())->penunjukkanHakim();
+                return;
+            case 'hukum-pelatihan-hakim':
+                (new HukumController())->dataPelatihanHakim();
+                return;
+            case 'hukum-jadwal-kegiatan':
+                (new HukumController())->jadwalKegiatan();
+                return;
+            case 'hukum-laporan':
+                (new HukumController())->laporan();
+                return;
+            case 'hukum-dokumentasi':
+                (new HukumController())->dokumentasi();
+                return;
             case 'dokumen-balasan':
                 (new PemohonController())->dokumenBalasan();
                 return;
