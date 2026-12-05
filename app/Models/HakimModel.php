@@ -3,6 +3,21 @@ declare(strict_types=1);
 
 final class HakimModel
 {
+    /** @return array<string,mixed>|null */
+    public static function profil(int $userId): ?array
+    {
+        return Database::one(
+            'SELECT h.id AS hakim_id, h.nama_lengkap, h.nip, h.jabatan, h.bio,
+                    h.bersedia_narasumber, u.nama AS nama_akun, u.email, u.no_hp,
+                    un.nama AS unit
+             FROM users u
+             LEFT JOIN hakim h ON h.user_id = u.id
+             LEFT JOIN unit_penempatan un ON un.id = h.unit_id
+             WHERE u.id = ?',
+            [$userId]
+        );
+    }
+
     /** @return array<string,mixed> */
     public static function dashboard(int $userId): array
     {

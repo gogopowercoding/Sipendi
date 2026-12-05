@@ -9,7 +9,8 @@
 <?php
 $isKesekretariatanDashboard = Auth::role() === 'kesekretariatan'
     && in_array($title ?? '', ['Dashboard Kesekretariatan', 'Dashboard Kepegawaian'], true);
-$isHakimDashboard = Auth::role() === 'hakim' && ($title ?? '') === 'Dashboard Hakim';
+$isHakimPage = Auth::role() === 'hakim'
+    && in_array((string) ($_GET['page'] ?? ''), ['dashboard', 'hakim-profil', 'hakim-pengaturan'], true);
 $isHukumPage = Auth::role() === 'hukum'
     && in_array((string) ($_GET['page'] ?? ''), [
         'dashboard',
@@ -27,7 +28,7 @@ $isPemohonPage = Auth::role() === 'pemohon'
 $isPublicPklPage = Auth::user() === null && (string) ($_GET['page'] ?? '') === 'pkl';
 $bodyClass = $isKesekretariatanDashboard
     ? 'secretariat-dashboard-page'
-    : ($isHakimDashboard
+    : ($isHakimPage
         ? 'secretariat-dashboard-page'
         : ($isHukumPage
             ? 'secretariat-dashboard-page'
@@ -119,10 +120,10 @@ $bodyClass = $isKesekretariatanDashboard
     });
     secretariatSearchInput.addEventListener('input', filterSecretariatDashboard);
 </script>
-<?php elseif ($isHukumPage || $isHakimDashboard): ?>
+<?php elseif ($isHukumPage || $isHakimPage): ?>
     <?php
     $currentHukumPage = (string) ($_GET['page'] ?? 'dashboard');
-    $isHakimLayout = $isHakimDashboard;
+    $isHakimLayout = $isHakimPage;
     $dashboardMenu = $isHakimLayout
         ? [
             ['page' => 'dashboard', 'label' => 'Beranda', 'icon' => '⌂'],
@@ -131,6 +132,8 @@ $bodyClass = $isKesekretariatanDashboard
             ['page' => 'dashboard#dokumen', 'label' => 'Proposal / Makalah', 'icon' => '▧'],
             ['page' => 'dashboard#surat-tugas', 'label' => 'Surat Tugas', 'icon' => '▤'],
             ['page' => 'dashboard#pengajuan-terkait', 'label' => 'Pengajuan Terkait', 'icon' => '✉'],
+            ['page' => 'hakim-profil', 'label' => 'Profil Saya', 'icon' => '♙'],
+            ['page' => 'hakim-pengaturan', 'label' => 'Pengaturan', 'icon' => '⚙'],
         ]
         : [
             ['page' => 'dashboard', 'label' => 'Beranda', 'icon' => '⌂'],

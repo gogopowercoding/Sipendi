@@ -47,6 +47,12 @@ final class Router
                 }
                 (new $controllers[$role]())->index();
                 return;
+            case 'hakim-profil':
+                (new HakimController())->profil();
+                return;
+            case 'hakim-pengaturan':
+                (new HakimController())->pengaturan();
+                return;
             case 'hukum-verifikasi':
                 (new HukumController())->verifikasiPengajuan();
                 return;
