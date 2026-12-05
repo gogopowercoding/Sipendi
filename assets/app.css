@@ -358,6 +358,19 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .pkl-timeline strong { font-size: .92rem; }
 .pkl-timeline li p { margin: 2px 0 0; color: var(--muted); font-size: .83rem; }
 .pkl-form { padding: clamp(20px, 3vw, 30px); border: 1px solid var(--line); border-radius: 13px; background: white; }
+.pkl-form-intro { margin: 0 0 16px; color: var(--muted); font-size: .88rem; }
+.pkl-form-group { min-width: 0; margin: 0 0 14px; padding: 16px; border: 1px solid #e6ece5; border-radius: 10px; background: #fff; }
+.pkl-form-group legend { padding: 0 7px; color: var(--green); font-size: .96rem; font-weight: 800; }
+.pkl-form-group > p { margin: 0 0 13px; }
+.pkl-form-group > .pkl-form-grid:last-child { margin-bottom: 0; }
+.pkl-form-note { margin-bottom: 15px; }
+.pkl-form-help { color: var(--muted); font-size: .84rem; }
+.pkl-form-optional { margin-top: 13px; padding-top: 12px; border-top: 1px solid #edf0ea; }
+.pkl-form-optional summary { color: var(--blue); font-size: .84rem; font-weight: 700; cursor: pointer; }
+.pkl-form-optional .pkl-form-grid { margin: 14px 0 0; }
+.pkl-form-optional > label { margin-top: 14px; }
+.pkl-form-submit { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pkl-form-submit p { margin: 0; color: var(--muted); font-size: .82rem; }
 .pkl-form-profile { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin-bottom: 20px; padding: 14px; border-radius: 9px; background: #f3f6f1; font-size: .88rem; }
 .pkl-form-profile span { color: var(--muted); }
 .pkl-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-bottom: 20px; }
@@ -404,6 +417,9 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 @media (max-width: 560px) {
     .pkl-section-heading { align-items: flex-start; flex-direction: column; }
     .pkl-form-grid { grid-template-columns: 1fr; }
+    .pkl-form-group { padding: 12px; }
+    .pkl-form-submit { align-items: stretch; flex-direction: column; }
+    .pkl-form-submit .button { width: 100%; }
     .pkl-callout-active { align-items: stretch; flex-direction: column; gap: 16px; padding: 20px; }
     .pkl-callout-active .pkl-action-button { width: 100%; }
     .pkl-form-wide { grid-column: auto; }
