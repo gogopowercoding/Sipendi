@@ -37,7 +37,7 @@ final class HukumController
                 $error = $e->getMessage();
             } catch (RuntimeException $e) {
                 error_log('Gagal memproses keputusan hukum: ' . $e->getMessage());
-                $error = 'Keputusan belum disimpan karena surat balasan gagal dibuat. Periksa instalasi PDF dan aset surat resmi.';
+                $error = 'Keputusan verifikasi gagal disimpan. Silakan coba kembali atau hubungi administrator.';
             }
         }
 
@@ -159,7 +159,8 @@ final class HukumController
              JOIN pengajuan pj ON pj.id = d.pengajuan_id
              WHERE d.id = ? AND pj.status IN (
                  'menunggu_verifikasi', 'dalam_proses', 'disetujui', 'ditempatkan', 'berjalan', 'selesai'
-             )",
+             )
+               AND (d.jenis <> 'surat_balasan' OR pj.status IN ('ditempatkan', 'berjalan', 'selesai'))",
             [$id]
         );
         $folder = realpath(UPLOAD_PATH);

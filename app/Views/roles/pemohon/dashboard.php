@@ -113,7 +113,7 @@
         <div><p class="secretariat-eyebrow">Dokumen resmi</p><h2>Surat Balasan</h2></div>
         <span class="secretariat-count"><?= number_format($ringkasan['surat_balasan']) ?> tersedia</span>
     </div>
-    <p class="pemohon-panel-intro">Surat balasan pengajuan PKL/Magang yang telah disetujui tersedia untuk diunduh di sini.</p>
+    <p class="pemohon-panel-intro">Surat balasan PDF tersedia setelah penempatan peserta ditetapkan oleh Sekretariat.</p>
     <?php if ($suratBalasan): ?>
         <div class="secretariat-table-wrap">
             <table class="secretariat-table">

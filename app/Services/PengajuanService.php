@@ -349,33 +349,121 @@ final class PengajuanService
         if ($keputusan !== 'setuju' && trim((string) $catatan) === '') throw new DomainException('Catatan wajib diisi untuk keputusan proses/tolak.');
 
         $statusBaru = ['setuju' => 'disetujui', 'proses' => 'dalam_proses', 'tolak' => 'ditolak'][$keputusan];
+        self::transaksi(function () use ($id, $verifikatorId, $keputusan, $catatan, $statusBaru) {
+            $pj = self::kunci($id);
+            self::ubahStatus($id, $pj['status'], $statusBaru, $verifikatorId, $catatan);
+            Database::run('INSERT INTO verifikasi_hukum (pengajuan_id, verifikator_id, keputusan, catatan) VALUES (?,?,?,?)',
+                [$id, $verifikatorId, $keputusan, $catatan]);
+
+            if ($pj['pemohon_id'] !== null) {
+                self::notif((int) $pj['pemohon_id'], $id, 'Hasil verifikasi: ' . STATUS_LABEL[$statusBaru], $catatan);
+            }
+            if ($statusBaru === 'disetujui') {
+                $aksi = $pj['jenis'] === 'pkl_magang' ? 'menunggu penempatan' : 'menunggu penunjukan hakim';
+                self::notifRole('kesekretariatan', $id, 'Pengajuan disetujui Hukum', self::JENIS($pj['jenis']) . ' ' . $aksi . '.');
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // TAHAP 2 - KEPEGAWAIAN (PKL/Magang): penempatan unit
+    // ------------------------------------------------------------------
+
+    /** @param array<int,int|string> $pesertaUnit [peserta_id => unit_id] */
+    public static function tempatkan(int $id, int $petugasId, array $pesertaUnit, ?string $catatan = null): int
+    {
         $generatedPath = null;
+        $previousPath = null;
+        $documentId = null;
         try {
-            self::transaksi(function () use ($id, $verifikatorId, $keputusan, $catatan, $statusBaru, &$generatedPath) {
+            self::transaksi(function () use (
+                $id,
+                $petugasId,
+                $pesertaUnit,
+                $catatan,
+                &$generatedPath,
+                &$previousPath,
+                &$documentId
+            ) {
                 $pj = self::kunci($id);
-                self::ubahStatus($id, $pj['status'], $statusBaru, $verifikatorId, $catatan);
-                Database::run('INSERT INTO verifikasi_hukum (pengajuan_id, verifikator_id, keputusan, catatan) VALUES (?,?,?,?)',
-                    [$id, $verifikatorId, $keputusan, $catatan]);
+                if ($pj['jenis'] !== 'pkl_magang') throw new DomainException('Penempatan unit hanya untuk PKL/Magang.');
+                if ($pj['status'] !== 'disetujui') throw new DomainException('Pengajuan belum disetujui Bagian Hukum.');
 
-                if ($pj['pemohon_id'] !== null) {
-                    self::notif((int) $pj['pemohon_id'], $id, 'Hasil verifikasi: ' . STATUS_LABEL[$statusBaru], $catatan);
+                $peserta = Database::all(
+                    'SELECT id FROM pengajuan_peserta WHERE pengajuan_id = ? ORDER BY id FOR UPDATE',
+                    [$id]
+                );
+                if (count($peserta) !== (int) $pj['jumlah_peserta'] || count($pesertaUnit) !== count($peserta)) {
+                    throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
                 }
-                if ($statusBaru === 'disetujui') {
-                    $aksi = $pj['jenis'] === 'pkl_magang' ? 'menunggu penempatan' : 'menunggu penunjukan hakim';
-                    self::notifRole('kesekretariatan', $id, 'Pengajuan disetujui Hukum', self::JENIS($pj['jenis']) . ' ' . $aksi . '.');
 
-                    if ($pj['jenis'] === 'pkl_magang') {
-                        $surat = SuratBalasanService::terbitkan($id);
-                        $generatedPath = $surat['absolute_path'];
-                        if ($pj['pemohon_id'] !== null) {
-                            self::notif(
-                                (int) $pj['pemohon_id'],
-                                $id,
-                                'Surat balasan tersedia',
-                                'Surat balasan pengajuan PKL/Magang dapat diunduh dari dashboard.'
-                            );
-                        }
+                $pesertaIds = array_map(static fn (array $row): int => (int) $row['id'], $peserta);
+                $alokasi = [];
+                $penempatanPerPeserta = [];
+                foreach ($pesertaUnit as $pesertaId => $unitId) {
+                    if (!ctype_digit((string) $pesertaId) || !in_array((int) $pesertaId, $pesertaIds, true)) {
+                        throw new DomainException('Data peserta pada penempatan tidak valid.');
                     }
+                    if (!is_scalar($unitId) || !ctype_digit((string) $unitId) || (int) $unitId < 1) {
+                        throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
+                    }
+                    $pesertaId = (int) $pesertaId;
+                    $unitId = (int) $unitId;
+                    $penempatanPerPeserta[$pesertaId] = $unitId;
+                    $alokasi[$unitId] = ($alokasi[$unitId] ?? 0) + 1;
+                }
+                if (count($penempatanPerPeserta) !== count($pesertaIds)) {
+                    throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
+                }
+                ksort($alokasi, SORT_NUMERIC);
+
+                self::kunciKuota($alokasi, $pj['tgl_mulai'], $pj['tgl_selesai']);
+                foreach ($alokasi as $unitId => $jumlah) {
+                    $unit = Database::one('SELECT id FROM unit_penempatan WHERE id = ? AND aktif = 1', [$unitId]);
+                    if (!$unit) throw new DomainException('Unit penempatan tidak valid atau sudah nonaktif.');
+                    self::pastikanKuota((int) $unitId, $jumlah, $pj['tgl_mulai'], $pj['tgl_selesai']);
+                    Database::run(
+                        'INSERT INTO penempatan (pengajuan_id, unit_id, jumlah_peserta, tgl_mulai, tgl_selesai, ditetapkan_oleh, catatan)
+                         VALUES (?,?,?,?,?,?,?)',
+                        [$id, $unitId, $jumlah, $pj['tgl_mulai'], $pj['tgl_selesai'], $petugasId, $catatan]
+                    );
+                }
+                foreach ($penempatanPerPeserta as $pesertaId => $unitId) {
+                    Database::run(
+                        'UPDATE pengajuan_peserta SET unit_id = ? WHERE id = ? AND pengajuan_id = ?',
+                        [$unitId, $pesertaId, $id]
+                    );
+                }
+
+                self::ubahStatus($id, 'disetujui', 'ditempatkan', $petugasId, 'Penempatan ditetapkan');
+                $surat = SuratBalasanService::terbitkan($id, $petugasId);
+                $generatedPath = $surat['absolute_path'];
+                $previousPath = $surat['previous_path'];
+                $documentId = (int) $surat['document_id'];
+                if ($documentId < 1) {
+                    throw new RuntimeException('Dokumen surat balasan tidak berhasil dicatat.');
+                }
+                if ($pj['pemohon_id'] !== null) {
+                    self::notif((int) $pj['pemohon_id'], $id, 'Penempatan ditetapkan', 'Silakan cek unit penempatan Anda.');
+                    self::notif(
+                        (int) $pj['pemohon_id'],
+                        $id,
+                        'Surat balasan tersedia',
+                        'Surat balasan PDF telah diterbitkan Sekretariat dan dapat diunduh dari dashboard.'
+                    );
+                }
+
+                // TAHAP 3 - hakim yang bertugas di unit terkait menerima info
+                $in = implode(',', array_fill(0, count($alokasi), '?'));
+                $hakim = Database::all("SELECT id, user_id FROM hakim WHERE aktif = 1 AND unit_id IN ($in)", array_keys($alokasi));
+                foreach ($hakim as $h) {
+                    Database::run(
+                        "INSERT IGNORE INTO penugasan_hakim (pengajuan_id, hakim_id, peran, status, ditunjuk_oleh, catatan)
+                         VALUES (?,?,'informasi','dikonfirmasi',?,?)",
+                        [$id, $h['id'], $petugasId, 'Ada peserta PKL/Magang di unit Anda']
+                    );
+                    if ($h['user_id']) self::notif((int) $h['user_id'], $id, 'Peserta PKL/Magang di unit Anda',
+                        $pj['instansi_asal'] . ' · ' . tgl($pj['tgl_mulai']) . ' s.d. ' . tgl($pj['tgl_selesai']));
                 }
             });
         } catch (Throwable $e) {
@@ -384,84 +472,14 @@ final class PengajuanService
             }
             throw $e;
         }
-    }
 
-    // ------------------------------------------------------------------
-    // TAHAP 2 - KEPEGAWAIAN (PKL/Magang): penempatan unit
-    // ------------------------------------------------------------------
-
-    /** @param array<int,int|string> $pesertaUnit [peserta_id => unit_id] */
-    public static function tempatkan(int $id, int $petugasId, array $pesertaUnit, ?string $catatan = null): void
-    {
-        self::transaksi(function () use ($id, $petugasId, $pesertaUnit, $catatan) {
-            $pj = self::kunci($id);
-            if ($pj['jenis'] !== 'pkl_magang') throw new DomainException('Penempatan unit hanya untuk PKL/Magang.');
-            if ($pj['status'] !== 'disetujui') throw new DomainException('Pengajuan belum disetujui Bagian Hukum.');
-
-            $peserta = Database::all(
-                'SELECT id FROM pengajuan_peserta WHERE pengajuan_id = ? ORDER BY id FOR UPDATE',
-                [$id]
-            );
-            if (count($peserta) !== (int) $pj['jumlah_peserta'] || count($pesertaUnit) !== count($peserta)) {
-                throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
-            }
-
-            $pesertaIds = array_map(static fn (array $row): int => (int) $row['id'], $peserta);
-            $alokasi = [];
-            $penempatanPerPeserta = [];
-            foreach ($pesertaUnit as $pesertaId => $unitId) {
-                if (!ctype_digit((string) $pesertaId) || !in_array((int) $pesertaId, $pesertaIds, true)) {
-                    throw new DomainException('Data peserta pada penempatan tidak valid.');
-                }
-                if (!is_scalar($unitId) || !ctype_digit((string) $unitId) || (int) $unitId < 1) {
-                    throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
-                }
-                $pesertaId = (int) $pesertaId;
-                $unitId = (int) $unitId;
-                $penempatanPerPeserta[$pesertaId] = $unitId;
-                $alokasi[$unitId] = ($alokasi[$unitId] ?? 0) + 1;
-            }
-            if (count($penempatanPerPeserta) !== count($pesertaIds)) {
-                throw new DomainException('Pilih unit penempatan untuk setiap peserta.');
-            }
-            ksort($alokasi, SORT_NUMERIC);
-
-            self::kunciKuota($alokasi, $pj['tgl_mulai'], $pj['tgl_selesai']);
-            foreach ($alokasi as $unitId => $jumlah) {
-                $unit = Database::one('SELECT id FROM unit_penempatan WHERE id = ? AND aktif = 1', [$unitId]);
-                if (!$unit) throw new DomainException('Unit penempatan tidak valid atau sudah nonaktif.');
-                self::pastikanKuota((int) $unitId, $jumlah, $pj['tgl_mulai'], $pj['tgl_selesai']);
-                Database::run(
-                    'INSERT INTO penempatan (pengajuan_id, unit_id, jumlah_peserta, tgl_mulai, tgl_selesai, ditetapkan_oleh, catatan)
-                     VALUES (?,?,?,?,?,?,?)',
-                    [$id, $unitId, $jumlah, $pj['tgl_mulai'], $pj['tgl_selesai'], $petugasId, $catatan]
-                );
-            }
-            foreach ($penempatanPerPeserta as $pesertaId => $unitId) {
-                Database::run(
-                    'UPDATE pengajuan_peserta SET unit_id = ? WHERE id = ? AND pengajuan_id = ?',
-                    [$unitId, $pesertaId, $id]
-                );
-            }
-
-            self::ubahStatus($id, 'disetujui', 'ditempatkan', $petugasId, 'Penempatan ditetapkan');
-            if ($pj['pemohon_id'] !== null) {
-                self::notif((int) $pj['pemohon_id'], $id, 'Penempatan ditetapkan', 'Silakan cek unit penempatan Anda.');
-            }
-
-            // TAHAP 3 - hakim yang bertugas di unit terkait menerima info
-            $in = implode(',', array_fill(0, count($alokasi), '?'));
-            $hakim = Database::all("SELECT id, user_id FROM hakim WHERE aktif = 1 AND unit_id IN ($in)", array_keys($alokasi));
-            foreach ($hakim as $h) {
-                Database::run(
-                    "INSERT IGNORE INTO penugasan_hakim (pengajuan_id, hakim_id, peran, status, ditunjuk_oleh, catatan)
-                     VALUES (?,?,'informasi','dikonfirmasi',?,?)",
-                    [$id, $h['id'], $petugasId, 'Ada peserta PKL/Magang di unit Anda']
-                );
-                if ($h['user_id']) self::notif((int) $h['user_id'], $id, 'Peserta PKL/Magang di unit Anda',
-                    $pj['instansi_asal'] . ' · ' . tgl($pj['tgl_mulai']) . ' s.d. ' . tgl($pj['tgl_selesai']));
-            }
-        });
+        if ($previousPath !== null && is_file($previousPath) && !unlink($previousPath)) {
+            error_log('Gagal menghapus PDF surat balasan yang digantikan: ' . $previousPath);
+        }
+        if ($documentId === null) {
+            throw new RuntimeException('Dokumen surat balasan tidak ditemukan setelah penempatan.');
+        }
+        return $documentId;
     }
 
     // ------------------------------------------------------------------
@@ -480,7 +498,9 @@ final class PengajuanService
 
             Database::run('INSERT INTO penugasan_hakim (pengajuan_id, hakim_id, peran, ditunjuk_oleh) VALUES (?,?,?,?)',
                 [$id, $hakimId, $peran, $petugasId]);
-            if ($pj['status'] === 'disetujui') self::ubahStatus($id, 'disetujui', 'ditempatkan', $petugasId, 'Hakim ditunjuk');
+            if ($pj['status'] === 'disetujui' && $pj['jenis'] !== 'pkl_magang') {
+                self::ubahStatus($id, 'disetujui', 'ditempatkan', $petugasId, 'Hakim ditunjuk');
+            }
 
             if ($pj['pemohon_id'] !== null) {
                 self::notif((int) $pj['pemohon_id'], $id, 'Hakim telah ditunjuk', 'Peran: ' . $peran);

@@ -118,9 +118,11 @@ final class PklModel
         return Database::all(
             "SELECT pj.id, pj.nomor_pengajuan, pj.instansi_asal, pj.judul,
                     pj.tgl_mulai, pj.tgl_selesai, pj.jumlah_peserta, pj.keterangan,
-                    u.nama AS nama_pemohon, u.email, up.nama AS unit_diminta
+                    COALESCE(t.nama, u.nama, pj.instansi_asal) AS nama_pemohon,
+                    COALESCE(t.email, u.email) AS email, up.nama AS unit_diminta
              FROM pengajuan pj
-             JOIN users u ON u.id = pj.pemohon_id
+             LEFT JOIN users u ON u.id = pj.pemohon_id
+             LEFT JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
              LEFT JOIN pengajuan_pkl pkl ON pkl.pengajuan_id = pj.id
              LEFT JOIN unit_penempatan up ON up.id = pkl.unit_diminta_id
              WHERE pj.status = 'disetujui' AND pj.jenis = 'pkl_magang'
@@ -142,8 +144,12 @@ final class PklModel
     public static function dokumenPengajuan(int $pengajuanId): array
     {
         return Database::all(
-            'SELECT id, nama_asli, ukuran_byte, mime
-             FROM pengajuan_dokumen WHERE pengajuan_id = ? ORDER BY created_at',
+            "SELECT d.id, d.nama_asli, d.ukuran_byte, d.mime
+             FROM pengajuan_dokumen d
+             JOIN pengajuan pj ON pj.id = d.pengajuan_id
+             WHERE d.pengajuan_id = ?
+               AND (d.jenis <> 'surat_balasan' OR pj.status IN ('ditempatkan', 'berjalan', 'selesai'))
+             ORDER BY d.created_at",
             [$pengajuanId]
         );
     }
@@ -151,7 +157,7 @@ final class PklModel
     public static function dokumen(int $dokumenId): ?array
     {
         return Database::one(
-            'SELECT d.id, d.path, d.nama_asli, d.mime, pj.pemohon_id
+            'SELECT d.id, d.path, d.nama_asli, d.mime, d.jenis, pj.pemohon_id, pj.status
              FROM pengajuan_dokumen d
              JOIN pengajuan pj ON pj.id = d.pengajuan_id
              WHERE d.id = ?',
@@ -159,39 +165,19 @@ final class PklModel
         );
     }
 
-    public static function dataSuratBalasan(int $pengajuanId): ?array
+    public static function dokumenSuratBalasan(int $pengajuanId): ?array
     {
-        $pengajuan = Database::one(
-            "SELECT pj.id, pj.pemohon_id, pj.nomor_pengajuan, pj.instansi_asal, pj.judul,
-                    pj.tgl_mulai, pj.tgl_selesai, pj.jumlah_peserta,
-                    u.nama AS nama_pemohon
+        return Database::one(
+            "SELECT d.id, pj.pemohon_id
              FROM pengajuan pj
-             JOIN users u ON u.id = pj.pemohon_id
-             WHERE pj.id = ? AND pj.jenis = 'pkl_magang' AND pj.status IN ('ditempatkan','berjalan','selesai')",
+             JOIN surat_balasan sb ON sb.pengajuan_id = pj.id
+             JOIN pengajuan_dokumen d ON d.pengajuan_id = pj.id AND d.jenis = 'surat_balasan'
+             WHERE pj.id = ? AND pj.jenis = 'pkl_magang'
+               AND pj.status IN ('ditempatkan', 'berjalan', 'selesai')
+             ORDER BY d.created_at DESC, d.id DESC
+             LIMIT 1",
             [$pengajuanId]
         );
-        if (!$pengajuan) {
-            return null;
-        }
-
-        $pengajuan['alokasi'] = Database::all(
-            'SELECT un.id AS unit_id, un.nama AS unit, pn.jumlah_peserta
-             FROM penempatan pn
-             JOIN unit_penempatan un ON un.id = pn.unit_id
-             WHERE pn.pengajuan_id = ? ORDER BY un.nama',
-            [$pengajuanId]
-        );
-        foreach ($pengajuan['alokasi'] as &$alokasi) {
-            $alokasi['peserta'] = Database::all(
-                'SELECT nama, no_identitas
-                 FROM pengajuan_peserta pp
-                 WHERE pp.pengajuan_id = ? AND pp.unit_id = ?
-                 ORDER BY pp.nama',
-                [$pengajuanId, $alokasi['unit_id']]
-            );
-        }
-        unset($alokasi);
-        return $pengajuan;
     }
 
     public static function unitAktif(): array

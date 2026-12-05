@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 final class SuratBalasanService
 {
-    /** Must be called inside the approval transaction. */
-    public static function terbitkan(int $pengajuanId): array
+    /** Must be called inside the Secretariat placement transaction. */
+    public static function terbitkan(int $pengajuanId, int $sekretariatId): array
     {
         if (!class_exists(\Dompdf\Dompdf::class)) {
             throw new RuntimeException('Pustaka PDF belum tersedia. Jalankan composer install.');
@@ -13,30 +13,48 @@ final class SuratBalasanService
         $pengajuan = Database::one(
             "SELECT pj.id, pj.nomor_pengajuan, pj.jenis, pj.pemohon_id, pj.instansi_asal,
                     pj.judul, pj.tgl_mulai, pj.tgl_selesai,
-                    COALESCE(u.nama, t.nama) AS nama_pemohon
+                    COALESCE(u.nama, t.nama, pj.instansi_asal) AS nama_pemohon
              FROM pengajuan pj
              LEFT JOIN users u ON u.id = pj.pemohon_id
              LEFT JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
-             WHERE pj.id = ? AND pj.jenis = 'pkl_magang' AND pj.status = 'disetujui'",
+             WHERE pj.id = ? AND pj.jenis = 'pkl_magang' AND pj.status = 'ditempatkan'",
             [$pengajuanId]
         );
         if (!$pengajuan) {
-            throw new DomainException('Surat balasan hanya dapat diterbitkan untuk pengajuan PKL/Magang yang disetujui.');
-        }
-        if (Database::one('SELECT pengajuan_id FROM surat_balasan WHERE pengajuan_id = ?', [$pengajuanId])) {
-            throw new DomainException('Surat balasan untuk pengajuan ini sudah diterbitkan.');
+            throw new DomainException('Surat balasan hanya dapat diterbitkan setelah penempatan PKL/Magang ditetapkan.');
         }
 
         $peserta = Database::all(
-            'SELECT nama, no_identitas, program_studi
-             FROM pengajuan_peserta WHERE pengajuan_id = ? ORDER BY id',
+            'SELECT pp.nama, pp.no_identitas, pp.program_studi, un.nama AS unit_penempatan
+             FROM pengajuan_peserta pp
+             LEFT JOIN unit_penempatan un ON un.id = pp.unit_id
+             WHERE pp.pengajuan_id = ? ORDER BY pp.id',
             [$pengajuanId]
         );
+        $suratLama = Database::one(
+            'SELECT nomor_surat FROM surat_balasan WHERE pengajuan_id = ?',
+            [$pengajuanId]
+        );
+        $dokumenLama = Database::one(
+            "SELECT id, path FROM pengajuan_dokumen
+             WHERE pengajuan_id = ? AND jenis = 'surat_balasan'
+             ORDER BY created_at DESC, id DESC LIMIT 1",
+            [$pengajuanId]
+        );
+
         $tahun = date('Y');
         $nomorSurat = 'SIPENDI/PKL/' . $tahun . '/' . str_pad((string) $pengajuanId, 6, '0', STR_PAD_LEFT);
         $namaFile = 'Surat Balasan ' . $pengajuan['nomor_pengajuan'] . '.pdf';
         $namaPath = bin2hex(random_bytes(16)) . '.pdf';
         $path = UPLOAD_PATH . DIRECTORY_SEPARATOR . $namaPath;
+        $previousPath = null;
+        $folder = realpath(UPLOAD_PATH);
+        $oldPath = $dokumenLama
+            ? realpath(UPLOAD_PATH . DIRECTORY_SEPARATOR . basename((string) $dokumenLama['path']))
+            : false;
+        if ($folder !== false && $oldPath !== false && dirname($oldPath) === $folder) {
+            $previousPath = $oldPath;
+        }
 
         if (!is_dir(UPLOAD_PATH) || !is_writable(UPLOAD_PATH)) {
             throw new RuntimeException('Folder penyimpanan dokumen tidak tersedia atau tidak dapat ditulis.');
@@ -52,22 +70,35 @@ final class SuratBalasanService
                 throw new RuntimeException('PDF surat balasan gagal disimpan.');
             }
 
-            $dokumenId = Database::insert(
-                "INSERT INTO pengajuan_dokumen
-                    (pengajuan_id, jenis, nama_asli, path, mime, ukuran_byte, diunggah_oleh)
-                 VALUES (?, 'surat_balasan', ?, ?, 'application/pdf', ?, ?)",
-                [
-                    $pengajuanId,
-                    $namaFile,
-                    $namaPath,
-                    strlen($pdf),
-                    $pengajuan['pemohon_id'] !== null ? (int) $pengajuan['pemohon_id'] : null,
-                ]
-            );
-            Database::run(
-                'INSERT INTO surat_balasan (pengajuan_id, nomor_surat) VALUES (?,?)',
-                [$pengajuanId, $nomorSurat]
-            );
+            if ($dokumenLama) {
+                $dokumenId = (int) $dokumenLama['id'];
+                Database::run(
+                    "UPDATE pengajuan_dokumen
+                     SET nama_asli = ?, path = ?, mime = 'application/pdf', ukuran_byte = ?,
+                         diunggah_oleh = ?, created_at = CURRENT_TIMESTAMP
+                     WHERE id = ?",
+                    [$namaFile, $namaPath, strlen($pdf), $sekretariatId, $dokumenId]
+                );
+            } else {
+                $dokumenId = Database::insert(
+                    "INSERT INTO pengajuan_dokumen
+                        (pengajuan_id, jenis, nama_asli, path, mime, ukuran_byte, diunggah_oleh)
+                     VALUES (?, 'surat_balasan', ?, ?, 'application/pdf', ?, ?)",
+                    [$pengajuanId, $namaFile, $namaPath, strlen($pdf), $sekretariatId]
+                );
+            }
+
+            if ($suratLama) {
+                Database::run(
+                    'UPDATE surat_balasan SET nomor_surat = ?, created_at = CURRENT_TIMESTAMP WHERE pengajuan_id = ?',
+                    [$nomorSurat, $pengajuanId]
+                );
+            } else {
+                Database::run(
+                    'INSERT INTO surat_balasan (pengajuan_id, nomor_surat) VALUES (?,?)',
+                    [$pengajuanId, $nomorSurat]
+                );
+            }
         } catch (Throwable $e) {
             if (is_file($path) && !unlink($path)) {
                 error_log('Gagal menghapus PDF surat balasan yang tidak tersimpan: ' . $path);
@@ -78,6 +109,7 @@ final class SuratBalasanService
         return [
             'document_id' => $dokumenId,
             'absolute_path' => $path,
+            'previous_path' => $previousPath,
             'nomor_surat' => $nomorSurat,
         ];
     }
@@ -121,11 +153,12 @@ final class SuratBalasanService
         $rows = '';
         foreach ($peserta as $index => $orang) {
             $rows .= '<tr><td>' . ($index + 1) . '</td><td>' . self::escape($orang['nama']) . '</td><td>'
-                . self::escape($orang['no_identitas']) . '</td><td>' . self::escape($orang['program_studi'] ?? '-') . '</td></tr>';
+                . self::escape($orang['no_identitas']) . '</td><td>' . self::escape($orang['program_studi'] ?? '-')
+                . '</td><td>' . self::escape($orang['unit_penempatan'] ?? '-') . '</td></tr>';
         }
         if ($rows === '') {
             $rows = '<tr><td>1</td><td>' . self::escape($pengajuan['nama_pemohon'])
-                . '</td><td>-</td><td>-</td></tr>';
+                . '</td><td>-</td><td>-</td><td>-</td></tr>';
         }
 
         return '<!doctype html><html lang="id"><head><meta charset="UTF-8"><style>
@@ -164,7 +197,7 @@ final class SuratBalasanService
             <h1>SURAT BALASAN</h1>
             <div class="number">Nomor: ' . self::escape($nomorSurat) . '</div>
             <table class="metadata">
-                <tr><td>Perihal</td><td>:</td><td>Persetujuan Permohonan PKL / Magang</td></tr>
+                <tr><td>Perihal</td><td>:</td><td>Persetujuan dan Penempatan PKL / Magang</td></tr>
                 <tr><td>Lampiran</td><td>:</td><td>Daftar peserta</td></tr>
             </table>
             <div class="recipient">Kepada Yth.<br><strong>Pimpinan ' . self::escape($pengajuan['instansi_asal'])
@@ -173,11 +206,11 @@ final class SuratBalasanService
             <p>Menindaklanjuti permohonan PKL/Magang dengan nomor pengajuan <strong>'
                 . self::escape($pengajuan['nomor_pengajuan']) . '</strong>, dengan ini kami menyampaikan bahwa permohonan dari '
                 . self::escape($pengajuan['instansi_asal']) . ' atas nama <strong>' . self::escape($pengajuan['nama_pemohon'])
-                . '</strong> untuk kegiatan <strong>' . self::escape($pengajuan['judul']) . '</strong> telah disetujui.</p>
+                . '</strong> untuk kegiatan <strong>' . self::escape($pengajuan['judul']) . '</strong> telah disetujui dan ditempatkan.</p>
             <p>Kegiatan direncanakan pada tanggal ' . self::escape(self::tanggalIndonesia($pengajuan['tgl_mulai']))
                 . ' sampai dengan ' . self::escape(self::tanggalIndonesia($pengajuan['tgl_selesai']))
                 . '. Daftar peserta yang tercatat dalam pengajuan adalah sebagai berikut:</p>
-            <table class="participants"><thead><tr><th>No.</th><th>Nama</th><th>NIM / NIS</th><th>Program Studi</th></tr></thead>
+            <table class="participants"><thead><tr><th>No.</th><th>Nama</th><th>NIM / NIS</th><th>Program Studi</th><th>Unit Penempatan</th></tr></thead>
             <tbody>' . $rows . '</tbody></table>
             <p>Ketentuan teknis dan koordinasi pelaksanaan kegiatan dapat ditindaklanjuti melalui Kesekretariatan Pengadilan Negeri Yogyakarta.</p>
             <p>Demikian surat balasan ini disampaikan. Atas perhatian dan kerja sama Saudara, kami ucapkan terima kasih.</p>

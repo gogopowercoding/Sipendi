@@ -170,6 +170,8 @@ final class PklController
         $user = Auth::user();
         if (
             !$dokumen
+            || ($dokumen['jenis'] === 'surat_balasan'
+                && !in_array($dokumen['status'], ['ditempatkan', 'berjalan', 'selesai'], true))
             || (!in_array($user['role'], ['hukum', 'kesekretariatan'], true)
                 && ($user['role'] !== 'pemohon' || (int) $user['id'] !== (int) $dokumen['pemohon_id']))
         ) {

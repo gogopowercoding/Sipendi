@@ -15,16 +15,19 @@ final class KesekretariatanController
                 if ($id === false || $id < 1 || !is_array($pesertaUnit)) {
                     throw new DomainException('Data penempatan tidak valid.');
                 }
-                PengajuanService::tempatkan(
+                $dokumenId = PengajuanService::tempatkan(
                     $id,
                     Auth::id(),
                     $pesertaUnit,
                     $catatan !== '' ? $catatan : null
                 );
-                flash('Penempatan berhasil ditetapkan. Surat balasan dummy sudah tersedia untuk dicetak.');
-                redirect('surat-balasan', ['id' => $id]);
+                flash('Penempatan berhasil ditetapkan. Surat balasan PDF telah diterbitkan Sekretariat.');
+                redirect('dokumen', ['id' => $dokumenId]);
             } catch (DomainException | InvalidArgumentException $e) {
                 flash($e->getMessage(), 'error');
+            } catch (RuntimeException $e) {
+                error_log('Gagal menetapkan penempatan atau menerbitkan surat balasan: ' . $e->getMessage());
+                flash('Penempatan gagal diproses karena surat balasan PDF tidak berhasil diterbitkan. Silakan coba kembali atau hubungi administrator.', 'error');
             }
             redirect('dashboard');
         }
@@ -54,17 +57,14 @@ final class KesekretariatanController
     {
         Auth::require();
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
-        $data = $id !== false && $id > 0 ? PklModel::dataSuratBalasan($id) : null;
+        $dokumen = $id !== false && $id > 0 ? PklModel::dokumenSuratBalasan($id) : null;
         $user = Auth::user();
-        if (!$data || (!in_array($user['role'], ['kesekretariatan', 'pemohon'], true)
-            || ($user['role'] === 'pemohon' && (int) $user['id'] !== (int) $data['pemohon_id']))) {
+        if (!$dokumen || (!in_array($user['role'], ['kesekretariatan', 'pemohon'], true)
+            || ($user['role'] === 'pemohon' && (int) $user['id'] !== (int) $dokumen['pemohon_id']))) {
             http_response_code(404);
             View::render('errors/404', ['title' => 'Surat balasan tidak ditemukan']);
             return;
         }
-        View::render('roles/kesekretariatan/surat-balasan', [
-            'title' => 'Surat Balasan Dummy',
-            'surat' => $data,
-        ]);
+        redirect('dokumen', ['id' => (int) $dokumen['id']]);
     }
 }

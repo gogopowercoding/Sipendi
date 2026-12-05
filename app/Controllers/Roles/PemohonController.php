@@ -32,8 +32,9 @@ final class PemohonController
              JOIN pengajuan pj ON pj.id = d.pengajuan_id
              JOIN surat_balasan sb ON sb.pengajuan_id = pj.id
              WHERE d.id = ? AND d.jenis = 'surat_balasan'
-               AND pj.pemohon_id = ? AND d.diunggah_oleh = ?",
-            [$id, Auth::id(), Auth::id()]
+               AND pj.pemohon_id = ?
+               AND pj.status IN ('ditempatkan', 'berjalan', 'selesai')",
+            [$id, Auth::id()]
         );
         $folder = realpath(UPLOAD_PATH);
         $path = $dokumen ? realpath(UPLOAD_PATH . DIRECTORY_SEPARATOR . basename($dokumen['path'])) : false;

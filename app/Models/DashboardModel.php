@@ -25,10 +25,12 @@ final class DashboardModel
                 (SELECT COUNT(*) FROM pengajuan WHERE pemohon_id = ?) AS total_pengajuan,
                 (SELECT COUNT(*) FROM pengajuan
                  WHERE pemohon_id = ? AND status IN ('menunggu_verifikasi', 'dalam_proses')) AS pengajuan_diproses,
-                (SELECT COUNT(*)
+                (SELECT COUNT(DISTINCT pj.id)
                  FROM surat_balasan sb
                  JOIN pengajuan pj ON pj.id = sb.pengajuan_id
-                 WHERE pj.pemohon_id = ?) AS surat_balasan,
+                 JOIN pengajuan_dokumen d ON d.pengajuan_id = pj.id AND d.jenis = 'surat_balasan'
+                 WHERE pj.pemohon_id = ?
+                   AND pj.status IN ('ditempatkan', 'berjalan', 'selesai')) AS surat_balasan,
                 (SELECT COUNT(*) FROM notifikasi WHERE user_id = ? AND dibaca_at IS NULL) AS notifikasi_baru",
             [$userId, $userId, $userId, $userId]
         );
@@ -59,7 +61,8 @@ final class DashboardModel
     {
         $row = Database::one(
             "SELECT
-                (SELECT COUNT(*) FROM pengajuan WHERE status = 'disetujui') AS menunggu_penempatan,
+                (SELECT COUNT(*) FROM pengajuan
+                 WHERE status = 'disetujui' AND jenis = 'pkl_magang') AS menunggu_penempatan,
                 (SELECT COUNT(pn.id)
                  FROM penempatan pn
                  JOIN pengajuan pj ON pj.id = pn.pengajuan_id
@@ -132,9 +135,10 @@ final class DashboardModel
              FROM surat_balasan sb
              JOIN pengajuan pj ON pj.id = sb.pengajuan_id
              JOIN pengajuan_dokumen d ON d.pengajuan_id = pj.id AND d.jenis = 'surat_balasan'
-             WHERE pj.pemohon_id = ? AND d.diunggah_oleh = ?
+             WHERE pj.pemohon_id = ?
+               AND pj.status IN ('ditempatkan', 'berjalan', 'selesai')
              ORDER BY d.created_at DESC",
-            [$userId, $userId]
+            [$userId]
         );
     }
 
@@ -146,6 +150,7 @@ final class DashboardModel
              FROM pengajuan_dokumen d
              JOIN pengajuan pj ON pj.id = d.pengajuan_id
              WHERE pj.status IN ('disetujui', 'ditempatkan', 'berjalan', 'selesai')
+               AND (d.jenis <> 'surat_balasan' OR pj.status IN ('ditempatkan', 'berjalan', 'selesai'))
              ORDER BY d.created_at DESC
              LIMIT 5"
         );
