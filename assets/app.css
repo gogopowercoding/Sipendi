@@ -534,6 +534,18 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .secretariat-recap-list strong { color: #314d42; font-size: .73rem; }
 .secretariat-recap-list small { margin-top: 2px; color: #89938e; font-size: .61rem; }
 .secretariat-recap-list b { color: #173b36; font-size: 1.1rem; }
+.pemohon-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pemohon-letters { margin-top: 12px; }
+.pemohon-other-services { margin-top: 12px; }
+.pemohon-panel-intro { margin: 0 0 12px; color: #718077; font-size: .75rem; }
+.pemohon-service-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.pemohon-service-links a { display: grid; grid-template-columns: minmax(0, 1fr) 20px; align-items: center; gap: 4px 10px; padding: 12px; border: 1px solid #edf1ed; border-radius: 9px; color: #29473d; }
+.pemohon-service-links a:hover { border-color: #cad9cd; background: #f9fbf8; text-decoration: none; }
+.pemohon-service-links strong { font-size: .75rem; }
+.pemohon-service-links span:nth-child(2) { grid-column: 1; color: #718077; font-size: .67rem; line-height: 1.4; }
+.pemohon-service-links span:last-child { grid-column: 2; grid-row: 1 / span 2; color: #416a59; font-size: .9rem; }
+.pemohon-portal-page .pkl-page { max-width: none; }
+.pemohon-portal-page .pkl-menu { display: none; }
 
 @media (max-width: 1100px) {
     .secretariat-topbar { flex-wrap: wrap; gap: 10px 18px; }
@@ -588,4 +600,5 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
     .secretariat-dashboard-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .secretariat-panel { padding: 14px 12px; }
     .secretariat-table { min-width: 540px; }
+    .pemohon-service-links { grid-template-columns: minmax(0, 1fr); }
 }

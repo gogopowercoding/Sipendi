@@ -17,6 +17,30 @@ final class DashboardModel
         return (int) ($row['jumlah'] ?? 0);
     }
 
+    /** @return array<string,int> */
+    public static function ringkasanPemohon(int $userId): array
+    {
+        $row = Database::one(
+            "SELECT
+                (SELECT COUNT(*) FROM pengajuan WHERE pemohon_id = ?) AS total_pengajuan,
+                (SELECT COUNT(*) FROM pengajuan
+                 WHERE pemohon_id = ? AND status IN ('menunggu_verifikasi', 'dalam_proses')) AS pengajuan_diproses,
+                (SELECT COUNT(*)
+                 FROM surat_balasan sb
+                 JOIN pengajuan pj ON pj.id = sb.pengajuan_id
+                 WHERE pj.pemohon_id = ?) AS surat_balasan,
+                (SELECT COUNT(*) FROM notifikasi WHERE user_id = ? AND dibaca_at IS NULL) AS notifikasi_baru",
+            [$userId, $userId, $userId, $userId]
+        );
+
+        return [
+            'total_pengajuan' => (int) ($row['total_pengajuan'] ?? 0),
+            'pengajuan_diproses' => (int) ($row['pengajuan_diproses'] ?? 0),
+            'surat_balasan' => (int) ($row['surat_balasan'] ?? 0),
+            'notifikasi_baru' => (int) ($row['notifikasi_baru'] ?? 0),
+        ];
+    }
+
     public static function hitungPenugasanHakim(int $userId): int
     {
         $row = Database::one(

@@ -22,9 +22,16 @@ $isHukumPage = Auth::role() === 'hukum'
         'hukum-dokumentasi',
         'dokumen-pengajuan',
     ], true);
+$isPemohonPage = Auth::role() === 'pemohon'
+    && in_array((string) ($_GET['page'] ?? ''), ['dashboard', 'pkl'], true);
+$isPublicPklPage = Auth::user() === null && (string) ($_GET['page'] ?? '') === 'pkl';
 $bodyClass = $isKesekretariatanDashboard
     ? 'secretariat-dashboard-page'
-    : ($isHakimDashboard ? 'hakim-layout' : ($isHukumPage ? 'secretariat-dashboard-page' : ''));
+    : ($isHakimDashboard
+        ? 'hakim-layout'
+        : ($isHukumPage
+            ? 'secretariat-dashboard-page'
+            : (($isPemohonPage || $isPublicPklPage) ? 'secretariat-dashboard-page pemohon-portal-page' : '')));
 ?>
 <body class="<?= e($bodyClass) ?>">
 <?php if ($isKesekretariatanDashboard): ?>
@@ -148,6 +155,78 @@ $bodyClass = $isKesekretariatanDashboard
         <?php foreach ($hukumMenu as $menu): ?>
             <?php $isCurrent = $currentHukumPage === $menu['page']; ?>
             <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($menu['page']) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+                <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
+            </a>
+        <?php endforeach; ?>
+        <div class="secretariat-sidebar-note">
+            <span aria-hidden="true">✦</span>
+            <strong>Melayani dengan integritas</strong>
+            <small>Pengadilan Negeri Yogyakarta</small>
+        </div>
+    </aside>
+    <main class="secretariat-content">
+        <?php $notice = flash(); ?>
+        <?php if ($notice): ?>
+            <div class="notice <?= e($notice['type']) ?>" role="status"><?= e($notice['msg']) ?></div>
+        <?php endif; ?>
+        <?= $content ?>
+    </main>
+</div>
+<?php elseif ($isPemohonPage || $isPublicPklPage): ?>
+    <?php
+    $currentPemohonPage = (string) ($_GET['page'] ?? 'dashboard');
+    $pemohonMenu = $isPemohonPage
+        ? [
+            ['page' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
+            ['page' => 'pkl', 'label' => 'PKL / Magang', 'icon' => '▤'],
+            ['page' => 'pkl#status-pengajuan', 'label' => 'Status Pengajuan', 'icon' => '◷'],
+            ['page' => 'pkl#kuota', 'label' => 'Kuota & Penempatan', 'icon' => '▦'],
+            ['page' => 'pkl#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
+        ]
+        : [
+            ['page' => 'home', 'label' => 'Beranda', 'icon' => '⌂'],
+            ['page' => 'pkl', 'label' => 'PKL / Magang', 'icon' => '▤'],
+            ['page' => 'pkl#kuota', 'label' => 'Kuota & Penempatan', 'icon' => '▦'],
+            ['page' => 'pkl#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
+            ['page' => 'cek-pengajuan', 'label' => 'Cek Status', 'icon' => '◷'],
+        ];
+    ?>
+<header class="secretariat-topbar">
+    <a class="brand" href="index.php?page=home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
+    </a>
+    <div class="secretariat-tools">
+        <?php if ($isPemohonPage): ?>
+        <div class="secretariat-account">
+            <span class="secretariat-account-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Auth::user()['nama'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
+            <span><strong><?= e(Auth::user()['nama']) ?></strong><small>Area Pemohon</small></span>
+            <form method="post" action="index.php?page=logout">
+                <?= csrf_field() ?>
+                <button class="button button-small button-quiet" type="submit">Keluar</button>
+            </form>
+        </div>
+        <?php else: ?>
+        <div class="secretariat-account">
+            <a class="button button-small button-quiet" href="index.php?page=cek-pengajuan">Cek Status</a>
+            <a class="button button-small" href="index.php?page=login">Masuk</a>
+        </div>
+        <?php endif; ?>
+    </div>
+</header>
+<div class="secretariat-shell">
+    <aside class="secretariat-sidebar" aria-label="<?= $isPemohonPage ? 'Menu dashboard pemohon' : 'Menu layanan PKL / Magang' ?>">
+        <p class="secretariat-sidebar-label"><?= $isPemohonPage ? 'MENU PEMOHON' : 'LAYANAN PKL / MAGANG' ?></p>
+        <?php foreach ($pemohonMenu as $menu): ?>
+            <?php
+            $isCurrent = $isPemohonPage
+                ? ($currentPemohonPage === 'dashboard'
+                    ? $menu['page'] === 'dashboard'
+                    : $menu['page'] === 'pkl')
+                : ($currentPemohonPage === 'pkl' && $menu['page'] === 'pkl');
+            $href = explode('#', $menu['page'], 2);
+            ?>
+            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($href[0]) ?><?= isset($href[1]) ? '#' . e($href[1]) : '' ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
                 <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
             </a>
         <?php endforeach; ?>

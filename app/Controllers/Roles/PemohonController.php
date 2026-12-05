@@ -10,8 +10,8 @@ final class PemohonController
         View::render('roles/pemohon/dashboard', [
             'title' => 'Dashboard Pemohon',
             'nama' => $user['nama'],
-            'jumlahAktif' => DashboardModel::hitungPengajuan('menunggu_verifikasi', (int) $user['id'])
-                + DashboardModel::hitungPengajuan('dalam_proses', (int) $user['id']),
+            'ringkasan' => DashboardModel::ringkasanPemohon((int) $user['id']),
+            'pengajuanTerbaru' => PklModel::pengajuanPemohon((int) $user['id']),
             'suratBalasan' => DashboardModel::suratBalasanPemohon((int) $user['id']),
             'notifikasiTerbaru' => DashboardModel::notifikasiTerbaru((int) $user['id']),
         ]);
