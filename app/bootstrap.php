@@ -35,6 +35,7 @@ require_once __DIR__ . '/Services/SuratBalasanService.php';
 require_once __DIR__ . '/Core/View.php';
 require_once __DIR__ . '/Models/DashboardModel.php';
 require_once __DIR__ . '/Models/HukumModel.php';
+require_once __DIR__ . '/Models/HakimModel.php';
 require_once __DIR__ . '/Models/PklModel.php';
 require_once __DIR__ . '/Controllers/HomeController.php';
 require_once __DIR__ . '/Controllers/PklController.php';

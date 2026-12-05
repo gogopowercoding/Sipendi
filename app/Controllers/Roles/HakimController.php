@@ -8,6 +8,8 @@ final class HakimController
         Auth::require('hakim');
         View::render('roles/hakim/dashboard', [
             'title' => 'Dashboard Hakim',
+            'dashboard' => HakimModel::dashboard(Auth::id()),
+            'notifikasi' => DashboardModel::notifikasiTerbaru(Auth::id()),
         ]);
     }
 }

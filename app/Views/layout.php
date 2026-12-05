@@ -28,7 +28,7 @@ $isPublicPklPage = Auth::user() === null && (string) ($_GET['page'] ?? '') === '
 $bodyClass = $isKesekretariatanDashboard
     ? 'secretariat-dashboard-page'
     : ($isHakimDashboard
-        ? 'hakim-layout'
+        ? 'secretariat-dashboard-page'
         : ($isHukumPage
             ? 'secretariat-dashboard-page'
             : (($isPemohonPage || $isPublicPklPage) ? 'secretariat-dashboard-page pemohon-portal-page' : '')));
@@ -119,19 +119,30 @@ $bodyClass = $isKesekretariatanDashboard
     });
     secretariatSearchInput.addEventListener('input', filterSecretariatDashboard);
 </script>
-<?php elseif ($isHukumPage): ?>
+<?php elseif ($isHukumPage || $isHakimDashboard): ?>
     <?php
     $currentHukumPage = (string) ($_GET['page'] ?? 'dashboard');
-    $hukumMenu = [
-        ['page' => 'dashboard', 'label' => 'Beranda', 'icon' => '⌂'],
-        ['page' => 'hukum-verifikasi', 'label' => 'Verifikasi Pengajuan', 'icon' => '▤'],
-        ['page' => 'hukum-kegiatan', 'label' => 'Manajemen Kegiatan', 'icon' => '▤'],
-        ['page' => 'hukum-penunjukkan-hakim', 'label' => 'Penunjukkan Hakim', 'icon' => '♧'],
-        ['page' => 'hukum-pelatihan-hakim', 'label' => 'Data Pelatihan Hakim', 'icon' => '▧'],
-        ['page' => 'hukum-jadwal-kegiatan', 'label' => 'Jadwal Kegiatan', 'icon' => '▦'],
-        ['page' => 'hukum-laporan', 'label' => 'Laporan', 'icon' => '▥'],
-        ['page' => 'hukum-dokumentasi', 'label' => 'Dokumentasi', 'icon' => '▧'],
-    ];
+    $isHakimLayout = $isHakimDashboard;
+    $dashboardMenu = $isHakimLayout
+        ? [
+            ['page' => 'dashboard', 'label' => 'Beranda', 'icon' => '⌂'],
+            ['page' => 'dashboard#jadwal', 'label' => 'Jadwal Kegiatan', 'icon' => '▦'],
+            ['page' => 'dashboard#pengingat', 'label' => 'Pengingat', 'icon' => '♧'],
+            ['page' => 'dashboard#dokumen', 'label' => 'Proposal / Makalah', 'icon' => '▧'],
+            ['page' => 'dashboard#surat-tugas', 'label' => 'Surat Tugas', 'icon' => '▤'],
+            ['page' => 'dashboard#pengajuan-terkait', 'label' => 'Pengajuan Terkait', 'icon' => '✉'],
+        ]
+        : [
+            ['page' => 'dashboard', 'label' => 'Beranda', 'icon' => '⌂'],
+            ['page' => 'hukum-verifikasi', 'label' => 'Verifikasi Pengajuan', 'icon' => '▤'],
+            ['page' => 'hukum-kegiatan', 'label' => 'Manajemen Kegiatan', 'icon' => '▤'],
+            ['page' => 'hukum-penunjukkan-hakim', 'label' => 'Penunjukkan Hakim', 'icon' => '♧'],
+            ['page' => 'hukum-pelatihan-hakim', 'label' => 'Data Pelatihan Hakim', 'icon' => '▧'],
+            ['page' => 'hukum-jadwal-kegiatan', 'label' => 'Jadwal Kegiatan', 'icon' => '▦'],
+            ['page' => 'hukum-laporan', 'label' => 'Laporan', 'icon' => '▥'],
+            ['page' => 'hukum-dokumentasi', 'label' => 'Dokumentasi', 'icon' => '▧'],
+        ];
+    $dashboardRoleLabel = $isHakimLayout ? 'Hakim' : 'Bagian Hukum';
     ?>
 <header class="secretariat-topbar">
     <a class="brand" href="index.php?page=home">
@@ -141,7 +152,7 @@ $bodyClass = $isKesekretariatanDashboard
     <div class="secretariat-tools">
         <div class="secretariat-account">
             <span class="secretariat-account-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Auth::user()['nama'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
-            <span><strong><?= e(Auth::user()['nama']) ?></strong><small>Bagian Hukum</small></span>
+            <span><strong><?= e(Auth::user()['nama']) ?></strong><small><?= e($dashboardRoleLabel) ?></small></span>
             <form method="post" action="index.php?page=logout">
                 <?= csrf_field() ?>
                 <button class="button button-small button-quiet" type="submit">Keluar</button>
@@ -150,11 +161,14 @@ $bodyClass = $isKesekretariatanDashboard
     </div>
 </header>
 <div class="secretariat-shell">
-    <aside class="secretariat-sidebar" aria-label="Menu dashboard Bagian Hukum">
+    <aside class="secretariat-sidebar" aria-label="Menu dashboard <?= e($dashboardRoleLabel) ?>">
         <p class="secretariat-sidebar-label">MENU UTAMA</p>
-        <?php foreach ($hukumMenu as $menu): ?>
-            <?php $isCurrent = $currentHukumPage === $menu['page']; ?>
-            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($menu['page']) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+        <?php foreach ($dashboardMenu as $menu): ?>
+            <?php
+            [$menuPage, $menuAnchor] = array_pad(explode('#', $menu['page'], 2), 2, null);
+            $isCurrent = $currentHukumPage === $menuPage && ($menuAnchor === null || !$isHakimLayout);
+            ?>
+            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($menuPage) ?><?= $menuAnchor !== null ? '#' . e($menuAnchor) : '' ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
                 <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
             </a>
         <?php endforeach; ?>

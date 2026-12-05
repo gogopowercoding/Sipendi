@@ -1,119 +1,247 @@
 <?php
-$namaHakim = Auth::user()['nama'] ?? 'Hakim';
+$profilHakim = $dashboard['profil'];
+$ringkasan = $dashboard['ringkasan'];
+$namaHakim = $profilHakim['nama_lengkap'] ?? Auth::user()['nama'] ?? 'Hakim';
+$jabatanHakim = $profilHakim['jabatan'] ?? 'Hakim';
 $hariIni = new DateTimeImmutable('today');
-$bulan = (int) $hariIni->format('n');
-$tahun = (int) $hariIni->format('Y');
+$awalBulan = new DateTimeImmutable('first day of this month');
+$akhirBulan = new DateTimeImmutable('last day of this month');
 $namaBulan = [
     1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
     5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-    9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+    9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
 ];
-$awalBulan = new DateTimeImmutable(sprintf('%04d-%02d-01', $tahun, $bulan));
-$hariPertama = (int) $awalBulan->format('N') - 1;
-$jmlHari = (int) $awalBulan->format('t');
+$hariPertama = (int) $awalBulan->format('w');
+$jumlahHari = (int) $awalBulan->format('t');
+$agendaTanggal = [];
+$labelPeran = [
+    'pembimbing' => 'Pembimbing',
+    'narasumber' => 'Narasumber',
+    'pemateri' => 'Pemateri',
+    'pendamping_pkl' => 'Pendamping PKL',
+    'informasi' => 'Informasi',
+];
+$labelStatus = [
+    'menunggu_konfirmasi' => 'Menunggu konfirmasi',
+    'dikonfirmasi' => 'Dikonfirmasi',
+    'dilaksanakan' => 'Dilaksanakan',
+    'selesai' => 'Selesai',
+];
+$labelJenis = [
+    'pkl_magang' => 'PKL / Magang',
+    'skripsi_ta' => 'Skripsi / Tugas Akhir',
+    'narasumber' => 'Narasumber',
+];
+$proposal = array_values(array_filter($dashboard['dokumen'], static fn (array $dokumen): bool => $dokumen['jenis'] === 'proposal'));
+$suratTugas = array_values(array_filter($dashboard['dokumen'], static fn (array $dokumen): bool => $dokumen['jenis'] === 'surat_tugas'));
+
+foreach ($dashboard['jadwal'] as $agenda) {
+    $mulai = new DateTimeImmutable($agenda['tgl_mulai']);
+    $selesai = new DateTimeImmutable($agenda['tgl_selesai']);
+    if ($selesai < $awalBulan || $mulai > $akhirBulan) {
+        continue;
+    }
+    if ($mulai < $awalBulan) {
+        $mulai = $awalBulan;
+    }
+    if ($selesai > $akhirBulan) {
+        $selesai = $akhirBulan;
+    }
+    for ($hariAgenda = $mulai; $hariAgenda <= $selesai; $hariAgenda = $hariAgenda->modify('+1 day')) {
+        $agendaTanggal[(int) $hariAgenda->format('j')] = true;
+    }
+}
 ?>
-<div class="hakim-shell">
-    <aside class="hakim-sidebar">
-        <a class="hakim-brand" href="index.php?page=dashboard" aria-label="SIPENDI Beranda">
-            <span class="hakim-brand-mark">⚖</span>
-            <span><strong>SIPENDI</strong><small>Sistem Informasi Pendidikan<br>Pengadilan Negeri Yogyakarta</small></span>
-        </a>
-
-        <nav class="hakim-menu" aria-label="Menu Hakim">
-            <a class="active" href="index.php?page=dashboard"><span>⌂</span><b>Beranda</b></a>
-            <a href="#jadwal"><span>▣</span><b>Jadwal Kegiatan</b><i>›</i></a>
-            <a href="#pengingat"><span>♟</span><b>Pengingat</b><i>›</i></a>
-            <a href="#dokumen"><span>▤</span><b>Proposal / Makalah</b><i>›</i></a>
-            <a href="#surat-tugas"><span>▧</span><b>Surat Tugas</b><i>›</i></a>
-            <a href="#pesan"><span>✉</span><b>Pesan dari Mahasiswa</b><i>›</i></a>
-            <a href="#kalender"><span>▦</span><b>Kalender</b></a>
-            <a href="#"><span>♙</span><b>Profil Saya</b></a>
-            <a href="#"><span>⚙</span><b>Pengaturan</b></a>
-        </nav>
-
-        <div class="hakim-sidebar-quote">
-            <strong>“Integritas Ilmu,<br>Wujudkan Adil”</strong>
-            <span>yang Lebih Baik</span>
+<section class="secretariat-hero">
+    <div class="secretariat-hero-copy">
+        <p class="secretariat-eyebrow">Area Hakim</p>
+        <h1>Selamat datang,<br><?= e($namaHakim) ?></h1>
+        <p><?= e($jabatanHakim) ?> · Pantau jadwal, penugasan, dan dokumen kegiatan Anda.</p>
+        <div class="secretariat-hero-actions">
+            <a class="secretariat-button" href="#jadwal">Lihat jadwal <span aria-hidden="true">&rarr;</span></a>
+            <a class="secretariat-text-link" href="#pengingat">Buka pengingat</a>
         </div>
-    </aside>
+    </div>
+    <div class="secretariat-hero-visual" aria-hidden="true">
+        <div class="secretariat-hero-seal">H</div>
+        <span class="secretariat-hero-orbit secretariat-hero-orbit-one"></span>
+        <span class="secretariat-hero-orbit secretariat-hero-orbit-two"></span>
+        <div class="secretariat-hero-caption"><span>SIPENDI</span><small>Hakim · Pengadilan Negeri Yogyakarta</small></div>
+    </div>
+</section>
 
-    <main class="hakim-main">
-        <header class="hakim-topbar">
-            <div></div>
-            <div class="hakim-account">
-                <button class="hakim-search" type="button" aria-label="Cari">⌕ <span>Cari informasi...</span></button>
-                <button class="hakim-bell" type="button" aria-label="Notifikasi">♟</button>
-                <div class="hakim-avatar">AR</div>
-                <div class="hakim-user"><strong><?= e($namaHakim) ?></strong><small>Hakim Pengadilan Negeri Yogyakarta</small></div>
-                <form method="post" action="index.php?page=logout" title="Keluar">
-                    <?= csrf_field() ?>
-                    <button class="hakim-logout" type="submit">⌄</button>
-                </form>
-            </div>
-        </header>
+<section class="secretariat-quick-actions" aria-label="Akses cepat Hakim">
+    <a class="secretariat-quick-card quick-green" href="#jadwal">
+        <span class="secretariat-quick-icon" aria-hidden="true">▦</span>
+        <span><strong>Jadwal Kegiatan</strong><small><?= number_format($ringkasan['jadwal_mendatang']) ?> agenda mendatang</small></span>
+        <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+    <a class="secretariat-quick-card quick-gold" href="#pengingat">
+        <span class="secretariat-quick-icon" aria-hidden="true">♧</span>
+        <span><strong>Pengingat</strong><small><?= number_format($ringkasan['notifikasi_baru']) ?> notifikasi belum dibaca</small></span>
+        <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+    <a class="secretariat-quick-card quick-blue" href="#dokumen">
+        <span class="secretariat-quick-icon" aria-hidden="true">▤</span>
+        <span><strong>Proposal / Makalah</strong><small><?= number_format($ringkasan['jumlah_proposal']) ?> dokumen terhubung</small></span>
+        <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+    <a class="secretariat-quick-card quick-rose" href="#surat-tugas">
+        <span class="secretariat-quick-icon" aria-hidden="true">▧</span>
+        <span><strong>Surat Tugas</strong><small><?= number_format($ringkasan['jumlah_surat_tugas']) ?> dokumen terhubung</small></span>
+        <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
+    </a>
+</section>
 
-        <div class="hakim-banner">
-            <div>
-                <p>Selamat Datang,</p>
-                <h1><?= e($namaHakim) ?></h1>
-                <span>Hakim Pengadilan Negeri Yogyakarta</span>
-                <em>“Integritas, Profesionalitas, dan Pelayanan yang Lebih Baik”</em>
-            </div>
-            <div class="banner-art"><span class="sun"></span><span class="building">⚖</span></div>
+<section class="secretariat-stats" aria-label="Ringkasan Hakim">
+    <article class="secretariat-stat">
+        <span class="secretariat-stat-icon stat-green" aria-hidden="true">▦</span>
+        <span class="secretariat-stat-copy"><small>Jadwal mendatang</small><strong><?= number_format($ringkasan['jadwal_mendatang']) ?></strong><span>Penugasan Anda</span></span>
+    </article>
+    <article class="secretariat-stat">
+        <span class="secretariat-stat-icon stat-gold" aria-hidden="true">◷</span>
+        <span class="secretariat-stat-copy"><small>Menunggu konfirmasi</small><strong><?= number_format($ringkasan['menunggu_konfirmasi']) ?></strong><span>Perlu ditinjau</span></span>
+    </article>
+    <article class="secretariat-stat">
+        <span class="secretariat-stat-icon stat-blue" aria-hidden="true">▤</span>
+        <span class="secretariat-stat-copy"><small>Dokumen kegiatan</small><strong><?= number_format($ringkasan['jumlah_proposal'] + $ringkasan['jumlah_surat_tugas']) ?></strong><span>Proposal dan surat tugas</span></span>
+    </article>
+    <article class="secretariat-stat">
+        <span class="secretariat-stat-icon stat-rose" aria-hidden="true">♧</span>
+        <span class="secretariat-stat-copy"><small>Pengingat baru</small><strong><?= number_format($ringkasan['notifikasi_baru']) ?></strong><span>Belum dibaca</span></span>
+    </article>
+</section>
+
+<section class="secretariat-dashboard-grid hakim-dashboard-grid">
+    <article class="secretariat-panel" id="jadwal">
+        <div class="secretariat-panel-heading">
+            <div><p class="secretariat-eyebrow">Agenda</p><h2>Jadwal Kegiatan Saya</h2></div>
+            <span class="secretariat-count"><?= number_format(count($dashboard['jadwal'])) ?> kegiatan</span>
         </div>
+        <div class="secretariat-schedule-list">
+            <?php if (!$profilHakim): ?>
+                <p class="secretariat-empty">Profil hakim belum terhubung dengan akun ini.</p>
+            <?php elseif (!$dashboard['jadwal']): ?>
+                <p class="secretariat-empty">Belum ada jadwal kegiatan untuk periode ini.</p>
+            <?php else: ?>
+                <?php foreach ($dashboard['jadwal'] as $agenda): ?>
+                    <?php $tanggalMulai = new DateTimeImmutable($agenda['tgl_mulai']); ?>
+                    <div class="secretariat-schedule-item">
+                        <div class="secretariat-date-chip">
+                            <strong><?= e($tanggalMulai->format('d')) ?></strong>
+                            <small><?= e(mb_substr($namaBulan[(int) $tanggalMulai->format('n')], 0, 3, 'UTF-8')) ?></small>
+                        </div>
+                        <div>
+                            <strong><?= e($agenda['judul']) ?></strong>
+                            <p><?= e($agenda['nomor_pengajuan']) ?> · <?= e($agenda['unit_penempatan']) ?></p>
+                            <small><?= e($labelPeran[$agenda['peran']] ?? ucfirst(str_replace('_', ' ', $agenda['peran']))) ?> · <?= e($labelStatus[$agenda['status_penugasan']] ?? ucfirst(str_replace('_', ' ', $agenda['status_penugasan']))) ?> · <?= e($tanggalMulai->format('d/m/Y')) ?>–<?= e((new DateTimeImmutable($agenda['tgl_selesai']))->format('d/m/Y')) ?></small>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+    </article>
 
-        <section class="hakim-metrics" aria-label="Ringkasan">
-            <a href="#jadwal" class="hakim-metric"><b class="metric-icon green">▣</b><span><strong>0</strong><small>Jadwal Kegiatan</small></span><i>›</i></a>
-            <a href="#pengingat" class="hakim-metric"><b class="metric-icon gold">♟</b><span><strong>0</strong><small>Pengingat</small></span><i>›</i></a>
-            <a href="#dokumen" class="hakim-metric"><b class="metric-icon blue">▤</b><span><strong>0</strong><small>Proposal / Makalah</small></span><i>›</i></a>
-            <a href="#surat-tugas" class="hakim-metric"><b class="metric-icon red">▧</b><span><strong>0</strong><small>Surat Tugas</small></span><i>›</i></a>
-            <a href="#pesan" class="hakim-metric"><b class="metric-icon purple">✉</b><span><strong>0</strong><small>Pesan Mahasiswa<br>Belum Dibaca</small></span><i>›</i></a>
-        </section>
+    <article class="secretariat-panel hakim-calendar-panel" id="kalender">
+        <div class="secretariat-panel-heading">
+            <div><p class="secretariat-eyebrow">Agenda bulanan</p><h2>Kalender Kegiatan</h2></div>
+            <span class="secretariat-heading-icon" aria-hidden="true">▦</span>
+        </div>
+        <div class="hakim-calendar-title"><?= e($namaBulan[(int) $awalBulan->format('n')]) ?> <?= e($awalBulan->format('Y')) ?></div>
+        <div class="hakim-calendar-grid" aria-label="Kalender <?= e($namaBulan[(int) $awalBulan->format('n')]) ?>">
+            <?php foreach (['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as $hari): ?>
+                <span class="hakim-calendar-weekday"><?= e($hari) ?></span>
+            <?php endforeach; ?>
+            <?php for ($i = 0; $i < $hariPertama; $i++): ?><span class="hakim-calendar-blank" aria-hidden="true"></span><?php endfor; ?>
+            <?php for ($hari = 1; $hari <= $jumlahHari; $hari++): ?>
+                <span class="hakim-calendar-day<?= isset($agendaTanggal[$hari]) ? ' has-event' : '' ?><?= $hari === (int) $hariIni->format('j') ? ' is-today' : '' ?>"><?= $hari ?></span>
+            <?php endfor; ?>
+        </div>
+        <p class="hakim-calendar-note"><span aria-hidden="true"></span>Tanggal bertanda memiliki penugasan</p>
+    </article>
+</section>
 
-        <section class="hakim-grid">
-            <article class="hakim-panel schedule" id="jadwal">
-                <div class="panel-heading"><h2>▣ <span>Jadwal Kegiatan Saya</span></h2></div>
-                <div class="schedule-list">
-                    <p class="hakim-empty-state pkl-empty">Belum ada jadwal kegiatan.</p>
+<section class="hakim-dashboard-bottom">
+    <article class="secretariat-panel" id="pengingat">
+        <div class="secretariat-panel-heading">
+            <div><p class="secretariat-eyebrow">Notifikasi akun</p><h2>Pengingat</h2></div>
+            <span class="secretariat-count"><?= number_format($ringkasan['notifikasi_baru']) ?> baru</span>
+        </div>
+        <?php if (!$notifikasi): ?>
+            <p class="secretariat-empty">Belum ada pengingat.</p>
+        <?php else: ?>
+            <ul class="secretariat-notification-list">
+                <?php foreach ($notifikasi as $item): ?>
+                    <li class="<?= $item['dibaca_at'] === null ? 'is-unread' : '' ?>">
+                        <span class="secretariat-notification-icon" aria-hidden="true">♧</span>
+                        <div>
+                            <strong><?= e($item['judul']) ?></strong>
+                            <?php if ($item['pesan']): ?><p><?= e($item['pesan']) ?></p><?php endif; ?>
+                            <small><?= e((new DateTimeImmutable($item['created_at']))->format('d/m/Y H:i')) ?></small>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </article>
+
+    <article class="secretariat-panel" id="dokumen">
+        <div class="secretariat-panel-heading">
+            <div><p class="secretariat-eyebrow">Berkas terkait</p><h2>Proposal / Makalah</h2></div>
+            <span class="secretariat-count"><?= number_format(count($proposal)) ?> dokumen</span>
+        </div>
+        <?php if (!$proposal): ?>
+            <p class="secretariat-empty">Belum ada proposal atau makalah pada pengajuan yang ditugaskan.</p>
+        <?php else: ?>
+            <?php foreach ($proposal as $dokumen): ?>
+                <div class="hakim-document-row">
+                    <span class="hakim-document-icon" aria-hidden="true">PDF</span>
+                    <span><strong><?= e($dokumen['nama_asli']) ?></strong><small><?= e($dokumen['nomor_pengajuan']) ?> · <?= e((new DateTimeImmutable($dokumen['created_at']))->format('d/m/Y')) ?></small></span>
                 </div>
-            </article>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </article>
 
-            <article class="hakim-panel calendar" id="kalender">
-                <div class="panel-heading"><h2>▦ <span>Kalender Kegiatan</span></h2></div>
-                <div class="calendar-head"><b>‹</b><strong><?= $namaBulan[$bulan] ?> <?= $tahun ?></strong><b>›</b></div>
-                <div class="calendar-grid">
-                    <span class="dow">Min</span><span class="dow">Sen</span><span class="dow">Sel</span><span class="dow">Rab</span><span class="dow">Kam</span><span class="dow">Jum</span><span class="dow">Sab</span>
-                    <?php for ($i = 0; $i < $hariPertama; $i++): ?><span class="muted"></span><?php endfor; ?>
-                    <?php for ($d = 1; $d <= $jmlHari; $d++): ?>
-                        <span class="day<?= $d === (int) $hariIni->format('j') ? ' today' : '' ?>"><?= $d ?></span>
-                    <?php endfor; ?>
+    <article class="secretariat-panel" id="surat-tugas">
+        <div class="secretariat-panel-heading">
+            <div><p class="secretariat-eyebrow">Berkas terkait</p><h2>Surat Tugas</h2></div>
+            <span class="secretariat-count"><?= number_format(count($suratTugas)) ?> dokumen</span>
+        </div>
+        <?php if (!$suratTugas): ?>
+            <p class="secretariat-empty">Belum ada surat tugas pada pengajuan yang ditugaskan.</p>
+        <?php else: ?>
+            <?php foreach ($suratTugas as $dokumen): ?>
+                <div class="hakim-document-row">
+                    <span class="hakim-document-icon" aria-hidden="true">PDF</span>
+                    <span><strong><?= e($dokumen['nama_asli']) ?></strong><small><?= e($dokumen['nomor_pengajuan']) ?> · <?= e((new DateTimeImmutable($dokumen['created_at']))->format('d/m/Y')) ?></small></span>
                 </div>
-                <div class="calendar-events">
-                    <p class="hakim-empty-state pkl-empty">Belum ada kegiatan.</p>
-                </div>
-            </article>
-        </section>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </article>
+</section>
 
-        <section class="hakim-bottom" id="pengingat">
-            <article class="hakim-panel mini-panel">
-                <div class="panel-heading"><h2>♟ <span>Pengingat</span></h2></div>
-                <p class="hakim-empty-state pkl-empty">Belum ada pengingat.</p>
-            </article>
-
-            <article class="hakim-panel mini-panel" id="dokumen">
-                <div class="panel-heading"><h2>▤ <span>Proposal / Makalah</span></h2></div>
-                <p class="hakim-empty-state pkl-empty">Belum ada proposal atau makalah.</p>
-            </article>
-
-            <article class="hakim-panel mini-panel" id="surat-tugas">
-                <div class="panel-heading"><h2>▧ <span>Surat Tugas</span></h2></div>
-                <p class="hakim-empty-state pkl-empty">Belum ada surat tugas.</p>
-            </article>
-        </section>
-
-        <section class="hakim-panel message-panel" id="pesan">
-            <div class="panel-heading"><h2>✉ <span>Pesan dari Mahasiswa</span></h2></div>
-            <p class="hakim-empty-state pkl-empty">Belum ada pesan dari mahasiswa.</p>
-        </section>
-    </main>
-</div>
+<section class="secretariat-panel hakim-related-panel" id="pengajuan-terkait">
+    <div class="secretariat-panel-heading">
+        <div><p class="secretariat-eyebrow">Pemohon terkait</p><h2>Pengajuan yang Ditugaskan</h2></div>
+        <span class="secretariat-count"><?= number_format(count($dashboard['pengajuan_terkait'])) ?> pengajuan</span>
+    </div>
+    <?php if (!$dashboard['pengajuan_terkait']): ?>
+        <p class="secretariat-empty">Belum ada pengajuan yang ditugaskan kepada Anda.</p>
+    <?php else: ?>
+        <div class="secretariat-table-wrap">
+            <table class="secretariat-table">
+                <thead><tr><th>Pemohon</th><th>Pengajuan</th><th>Peran</th><th>Status</th></tr></thead>
+                <tbody>
+                    <?php foreach ($dashboard['pengajuan_terkait'] as $pengajuan): ?>
+                        <tr>
+                            <td><strong><?= e($pengajuan['nama_pemohon']) ?></strong></td>
+                            <td><strong><?= e($pengajuan['judul']) ?></strong><small><?= e($pengajuan['nomor_pengajuan']) ?> · <?= e($labelJenis[$pengajuan['jenis']] ?? $pengajuan['jenis']) ?></small></td>
+                            <td><?= e(str_replace('_', ' ', $pengajuan['peran'])) ?></td>
+                            <td><?= e(ucfirst(str_replace('_', ' ', $pengajuan['status']))) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
