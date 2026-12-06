@@ -1,8 +1,8 @@
-<section class="page-heading">
-    <p class="eyebrow">Area internal</p>
-    <h1>Verifikasi Pengajuan</h1>
-    <p>Periksa dokumen dan putuskan pengajuan sebelum diteruskan ke tahap berikutnya.</p>
-</section>
+<?php
+$hukumHeroDescription = 'Periksa dokumen dan putuskan pengajuan sebelum diteruskan ke tahap berikutnya.';
+require __DIR__ . '/page-hero.php';
+unset($hukumHeroDescription);
+?>
 <section class="card metric">
     <span>Menunggu verifikasi</span>
     <strong><?= (int) $jumlahMenunggu ?></strong>

@@ -6,8 +6,21 @@ final class HakimController
     public function index(): void
     {
         Auth::require('hakim');
+        $activeView = (string) ($_GET['view'] ?? 'overview');
+        if (!in_array($activeView, ['overview', 'jadwal', 'pengingat', 'dokumen', 'surat-tugas', 'pengajuan-terkait'], true)) {
+            $activeView = 'overview';
+        }
+        $pageTitles = [
+            'overview' => 'Dashboard Hakim',
+            'jadwal' => 'Jadwal Kegiatan',
+            'pengingat' => 'Pengingat',
+            'dokumen' => 'Proposal / Makalah',
+            'surat-tugas' => 'Surat Tugas',
+            'pengajuan-terkait' => 'Pengajuan Terkait',
+        ];
         View::render('roles/hakim/dashboard', [
-            'title' => 'Dashboard Hakim',
+            'title' => $pageTitles[$activeView],
+            'activeView' => $activeView,
             'dashboard' => HakimModel::dashboard(Auth::id()),
             'notifikasi' => DashboardModel::notifikasiTerbaru(Auth::id()),
         ]);

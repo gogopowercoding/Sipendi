@@ -1,8 +1,8 @@
-<section class="page-heading">
-    <p class="eyebrow">Area internal</p>
-    <h1>Jadwal Kegiatan</h1>
-    <p>Pantau periode pengajuan yang telah disetujui beserta penempatan dan hakim yang ditugaskan.</p>
-</section>
+<?php
+$hukumHeroDescription = 'Pantau periode pengajuan yang telah disetujui beserta penempatan dan hakim yang ditugaskan.';
+require __DIR__ . '/page-hero.php';
+unset($hukumHeroDescription);
+?>
 
 <section class="section secretariat-panel">
     <div class="secretariat-panel-heading">

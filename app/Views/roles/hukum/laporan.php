@@ -1,8 +1,8 @@
-<section class="page-heading">
-    <p class="eyebrow">Area internal</p>
-    <h1>Laporan Bagian Hukum</h1>
-    <p>Ringkasan ini dihitung langsung dari pengajuan, penempatan, penugasan hakim, dan data hakim.</p>
-</section>
+<?php
+$hukumHeroDescription = 'Ringkasan ini dihitung langsung dari pengajuan, penempatan, penugasan hakim, dan data hakim.';
+require __DIR__ . '/page-hero.php';
+unset($hukumHeroDescription);
+?>
 
 <section class="secretariat-stats" aria-label="Ringkasan laporan">
     <article class="secretariat-stat">

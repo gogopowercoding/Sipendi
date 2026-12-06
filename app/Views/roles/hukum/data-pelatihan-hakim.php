@@ -1,8 +1,8 @@
-<section class="page-heading">
-    <p class="eyebrow">Area internal</p>
-    <h1>Data Pelatihan Hakim</h1>
-    <p>Data ini masih contoh sementara karena tabel pelatihan hakim belum tersedia di skema database.</p>
-</section>
+<?php
+$hukumHeroDescription = 'Data ini masih contoh sementara karena tabel pelatihan hakim belum tersedia di skema database.';
+require __DIR__ . '/page-hero.php';
+unset($hukumHeroDescription);
+?>
 
 <section class="section secretariat-panel">
     <div class="secretariat-panel-heading">

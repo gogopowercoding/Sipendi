@@ -1,8 +1,8 @@
-<section class="page-heading">
-    <p class="eyebrow">Area internal</p>
-    <h1>Manajemen Kegiatan</h1>
-    <p>Daftar kegiatan ditampilkan dari pengajuan, penempatan, dan penugasan hakim yang tersimpan.</p>
-</section>
+<?php
+$hukumHeroDescription = 'Daftar kegiatan ditampilkan dari pengajuan, penempatan, dan penugasan hakim yang tersimpan.';
+require __DIR__ . '/page-hero.php';
+unset($hukumHeroDescription);
+?>
 
 <section class="section secretariat-panel">
     <div class="secretariat-panel-heading">

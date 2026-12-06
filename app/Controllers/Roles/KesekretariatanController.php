@@ -6,6 +6,18 @@ final class KesekretariatanController
     public function index(): void
     {
         Auth::require('kesekretariatan');
+        $activeView = (string) ($_GET['view'] ?? 'overview');
+        if (!in_array($activeView, ['overview', 'antrean', 'jadwal', 'dokumen', 'notifikasi', 'rekap'], true)) {
+            $activeView = 'overview';
+        }
+        $pageTitles = [
+            'overview' => 'Dashboard Kepegawaian',
+            'antrean' => 'Antrean Penempatan',
+            'jadwal' => 'Jadwal Penempatan',
+            'dokumen' => 'Dokumen Terbaru',
+            'notifikasi' => 'Notifikasi',
+            'rekap' => 'Rekapitulasi',
+        ];
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
             $id = filter_var($_POST['pengajuan_id'] ?? null, FILTER_VALIDATE_INT);
@@ -29,7 +41,7 @@ final class KesekretariatanController
                 error_log('Gagal menetapkan penempatan atau menerbitkan surat balasan: ' . $e->getMessage());
                 flash('Penempatan gagal diproses karena surat balasan PDF tidak berhasil diterbitkan. Silakan coba kembali atau hubungi administrator.', 'error');
             }
-            redirect('dashboard');
+            redirect('dashboard', ['view' => 'antrean']);
         }
 
         $antrian = PklModel::antrianPenempatan();
@@ -40,7 +52,8 @@ final class KesekretariatanController
 
         $userId = Auth::id();
         View::render('roles/kesekretariatan/dashboard', [
-            'title' => 'Dashboard Kepegawaian',
+            'title' => $pageTitles[$activeView],
+            'activeView' => $activeView,
             'ringkasan' => DashboardModel::ringkasanKesekretariatan($userId),
             'antreanPenempatan' => $antrian,
             'antrian' => $antrian,

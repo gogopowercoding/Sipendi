@@ -8,7 +8,7 @@
 </head>
 <?php
 $isKesekretariatanDashboard = Auth::role() === 'kesekretariatan'
-    && in_array($title ?? '', ['Dashboard Kesekretariatan', 'Dashboard Kepegawaian'], true);
+    && (string) ($_GET['page'] ?? '') === 'dashboard';
 $isHakimPage = Auth::role() === 'hakim'
     && in_array((string) ($_GET['page'] ?? ''), ['dashboard', 'hakim-profil', 'hakim-pengaturan'], true);
 $isHukumPage = Auth::role() === 'hukum'
@@ -53,13 +53,24 @@ $bodyClass = $isKesekretariatanDashboard
     : ($isHakimPage
         ? 'secretariat-dashboard-page'
         : ($isHukumPage
-            ? 'secretariat-dashboard-page'
+            ? 'secretariat-dashboard-page hukum-page'
             : (($isPemohonPage || $isPublicPklPage || $isPublicServicePage || $isPublicStatusPage)
                 ? 'secretariat-dashboard-page pemohon-portal-page' . ($isEducationServicePortalPage ? ' education-service-portal-page' : '')
                 : 'home-page general-site-page')));
 ?>
 <body class="<?= e($bodyClass) ?>">
 <?php if ($isKesekretariatanDashboard): ?>
+    <?php
+    $currentSecretariatView = $activeView ?? (string) ($_GET['view'] ?? 'overview');
+    $secretariatMenu = [
+        ['view' => 'overview', 'label' => 'Dashboard', 'icon' => '⌂'],
+        ['view' => 'antrean', 'label' => 'Antrean Penempatan', 'icon' => '▤'],
+        ['view' => 'jadwal', 'label' => 'Jadwal Penempatan', 'icon' => '▦'],
+        ['view' => 'dokumen', 'label' => 'Dokumen Terbaru', 'icon' => '▧'],
+        ['view' => 'notifikasi', 'label' => 'Notifikasi', 'icon' => '♧'],
+        ['view' => 'rekap', 'label' => 'Rekapitulasi', 'icon' => '▥'],
+    ];
+    ?>
 <header class="secretariat-topbar">
     <nav class="home-top-nav" aria-label="Navigasi SIPENDI">
         <a href="index.php?page=home">Beranda</a>
@@ -78,7 +89,7 @@ $bodyClass = $isKesekretariatanDashboard
             </button>
             <span class="secretariat-search-status" id="secretariat-search-status" role="status" aria-live="polite"></span>
         </form>
-        <a class="secretariat-notification-button" href="#notifikasi" aria-label="Notifikasi, <?= number_format($ringkasan['notifikasi_baru']) ?> belum dibaca" title="Lihat notifikasi">
+        <a class="secretariat-notification-button" href="index.php?page=dashboard&amp;view=notifikasi" aria-label="Notifikasi, <?= number_format($ringkasan['notifikasi_baru']) ?> belum dibaca" title="Lihat notifikasi">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg>
             <?php if ($ringkasan['notifikasi_baru'] > 0): ?>
                 <span class="secretariat-notification-badge"><?= $ringkasan['notifikasi_baru'] > 9 ? '9+' : number_format($ringkasan['notifikasi_baru']) ?></span>
@@ -105,12 +116,12 @@ $bodyClass = $isKesekretariatanDashboard
             <span><strong>SIPENDI</strong><small>Sistem Informasi Pendidikan<br>Pengadilan Negeri Yogyakarta</small></span>
         </a>
         <p class="secretariat-sidebar-label">MENU UTAMA</p>
-        <a class="is-current" href="index.php?page=dashboard" aria-current="page"><span aria-hidden="true">⌂</span>Dashboard</a>
-        <a href="#antrean"><span aria-hidden="true">▤</span>Antrean Penempatan</a>
-        <a href="#jadwal"><span aria-hidden="true">▦</span>Jadwal Penempatan</a>
-        <a href="#dokumen"><span aria-hidden="true">▧</span>Dokumen Terbaru</a>
-        <a href="#notifikasi"><span aria-hidden="true">♧</span>Notifikasi</a>
-        <a href="#rekap"><span aria-hidden="true">▥</span>Rekapitulasi</a>
+        <?php foreach ($secretariatMenu as $menu): ?>
+            <?php $isCurrent = $currentSecretariatView === $menu['view']; ?>
+            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=dashboard<?= $menu['view'] !== 'overview' ? '&amp;view=' . e($menu['view']) : '' ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+                <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
+            </a>
+        <?php endforeach; ?>
         <p class="home-sidebar-motto">Pendidikan untuk peradilan yang lebih baik.</p>
     </aside>
     <main class="secretariat-content">
@@ -166,14 +177,17 @@ $bodyClass = $isKesekretariatanDashboard
     <?php
     $currentHukumPage = (string) ($_GET['page'] ?? 'dashboard');
     $isHakimLayout = $isHakimPage;
+    $currentDashboardView = $isHakimLayout
+        ? ($activeView ?? (string) ($_GET['view'] ?? 'overview'))
+        : 'overview';
     $dashboardMenu = $isHakimLayout
         ? [
             ['page' => 'dashboard', 'label' => 'Beranda', 'icon' => '⌂'],
-            ['page' => 'dashboard#jadwal', 'label' => 'Jadwal Kegiatan', 'icon' => '▦'],
-            ['page' => 'dashboard#pengingat', 'label' => 'Pengingat', 'icon' => '♧'],
-            ['page' => 'dashboard#dokumen', 'label' => 'Proposal / Makalah', 'icon' => '▧'],
-            ['page' => 'dashboard#surat-tugas', 'label' => 'Surat Tugas', 'icon' => '▤'],
-            ['page' => 'dashboard#pengajuan-terkait', 'label' => 'Pengajuan Terkait', 'icon' => '✉'],
+            ['page' => 'dashboard', 'view' => 'jadwal', 'label' => 'Jadwal Kegiatan', 'icon' => '▦'],
+            ['page' => 'dashboard', 'view' => 'pengingat', 'label' => 'Pengingat', 'icon' => '♧'],
+            ['page' => 'dashboard', 'view' => 'dokumen', 'label' => 'Proposal / Makalah', 'icon' => '▧'],
+            ['page' => 'dashboard', 'view' => 'surat-tugas', 'label' => 'Surat Tugas', 'icon' => '▤'],
+            ['page' => 'dashboard', 'view' => 'pengajuan-terkait', 'label' => 'Pengajuan Terkait', 'icon' => '✉'],
             ['page' => 'hakim-profil', 'label' => 'Profil Saya', 'icon' => '♙'],
             ['page' => 'hakim-pengaturan', 'label' => 'Pengaturan', 'icon' => '⚙'],
         ]
@@ -224,10 +238,10 @@ $bodyClass = $isKesekretariatanDashboard
         <p class="secretariat-sidebar-label">MENU UTAMA</p>
         <?php foreach ($dashboardMenu as $menu): ?>
             <?php
-            [$menuPage, $menuAnchor] = array_pad(explode('#', $menu['page'], 2), 2, null);
-            $isCurrent = $currentHukumPage === $menuPage && ($menuAnchor === null || !$isHakimLayout);
+            $menuView = $menu['view'] ?? 'overview';
+            $isCurrent = $currentHukumPage === $menu['page'] && $currentDashboardView === $menuView;
             ?>
-            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($menuPage) ?><?= $menuAnchor !== null ? '#' . e($menuAnchor) : '' ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($menu['page']) ?><?= $menuView !== 'overview' ? '&amp;view=' . e($menuView) : '' ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
                 <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
             </a>
         <?php endforeach; ?>

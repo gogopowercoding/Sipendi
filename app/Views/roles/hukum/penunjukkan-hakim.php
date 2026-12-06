@@ -1,8 +1,8 @@
-<section class="page-heading">
-    <p class="eyebrow">Area internal</p>
-    <h1>Penunjukkan Hakim</h1>
-    <p>Tunjuk hakim untuk pengajuan yang telah disetujui. Daftar pengajuan dan dokumen bersumber dari data SIPENDI.</p>
-</section>
+<?php
+$hukumHeroDescription = 'Tunjuk hakim untuk pengajuan yang telah disetujui. Daftar pengajuan dan dokumen bersumber dari data SIPENDI.';
+require __DIR__ . '/page-hero.php';
+unset($hukumHeroDescription);
+?>
 
 <section class="section">
     <?php if ($error): ?><div class="notice error" role="alert"><?= e($error) ?></div><?php endif; ?>

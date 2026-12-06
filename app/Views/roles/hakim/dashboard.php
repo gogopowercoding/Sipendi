@@ -1,6 +1,13 @@
 <?php
 $profilHakim = $dashboard['profil'];
 $ringkasan = $dashboard['ringkasan'];
+$viewDescriptions = [
+    'jadwal' => 'Lihat agenda bulanan dan jadwal kegiatan yang ditugaskan kepada Anda.',
+    'pengingat' => 'Periksa notifikasi dan pengingat terbaru pada akun Anda.',
+    'dokumen' => 'Lihat proposal dan makalah yang terkait dengan penugasan Anda.',
+    'surat-tugas' => 'Lihat surat tugas pada kegiatan yang ditugaskan kepada Anda.',
+    'pengajuan-terkait' => 'Pantau pengajuan yang ditugaskan kepada Anda.',
+];
 $namaHakim = $profilHakim['nama_lengkap'] ?? Auth::user()['nama'] ?? 'Hakim';
 $jabatanHakim = $profilHakim['jabatan'] ?? 'Hakim';
 $hariIni = new DateTimeImmutable('today');
@@ -55,11 +62,20 @@ foreach ($dashboard['jadwal'] as $agenda) {
 <section class="secretariat-hero">
     <div class="secretariat-hero-copy">
         <p class="secretariat-eyebrow">Area Hakim</p>
-        <h1>Selamat datang,<br><?= e($namaHakim) ?></h1>
-        <p><?= e($jabatanHakim) ?> · Pantau jadwal, penugasan, dan dokumen kegiatan Anda.</p>
+        <?php if ($activeView === 'overview'): ?>
+            <h1>Selamat datang,<br><?= e($namaHakim) ?></h1>
+            <p><?= e($jabatanHakim) ?> · Pantau jadwal, penugasan, dan dokumen kegiatan Anda.</p>
+        <?php else: ?>
+            <h1><?= e($title) ?></h1>
+            <p><?= e($viewDescriptions[$activeView]) ?></p>
+        <?php endif; ?>
         <div class="secretariat-hero-actions">
-            <a class="secretariat-button" href="#jadwal">Lihat jadwal <span aria-hidden="true">&rarr;</span></a>
-            <a class="secretariat-text-link" href="#pengingat">Buka pengingat</a>
+            <?php if ($activeView === 'overview'): ?>
+                <a class="secretariat-button" href="index.php?page=dashboard&amp;view=jadwal">Lihat jadwal <span aria-hidden="true">&rarr;</span></a>
+                <a class="secretariat-text-link" href="index.php?page=dashboard&amp;view=pengingat">Buka pengingat</a>
+            <?php else: ?>
+                <a class="secretariat-button" href="index.php?page=dashboard">Kembali ke dashboard <span aria-hidden="true">&rarr;</span></a>
+            <?php endif; ?>
         </div>
     </div>
     <div class="secretariat-hero-visual" aria-hidden="true">
@@ -70,23 +86,24 @@ foreach ($dashboard['jadwal'] as $agenda) {
     </div>
 </section>
 
+<?php if ($activeView === 'overview'): ?>
 <section class="secretariat-quick-actions" aria-label="Akses cepat Hakim">
-    <a class="secretariat-quick-card quick-green" href="#jadwal">
+    <a class="secretariat-quick-card quick-green" href="index.php?page=dashboard&amp;view=jadwal">
         <span class="secretariat-quick-icon" aria-hidden="true">▦</span>
         <span><strong>Jadwal Kegiatan</strong><small><?= number_format($ringkasan['jadwal_mendatang']) ?> agenda mendatang</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-gold" href="#pengingat">
+    <a class="secretariat-quick-card quick-gold" href="index.php?page=dashboard&amp;view=pengingat">
         <span class="secretariat-quick-icon" aria-hidden="true">♧</span>
         <span><strong>Pengingat</strong><small><?= number_format($ringkasan['notifikasi_baru']) ?> notifikasi belum dibaca</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-blue" href="#dokumen">
+    <a class="secretariat-quick-card quick-blue" href="index.php?page=dashboard&amp;view=dokumen">
         <span class="secretariat-quick-icon" aria-hidden="true">▤</span>
         <span><strong>Proposal / Makalah</strong><small><?= number_format($ringkasan['jumlah_proposal']) ?> dokumen terhubung</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-rose" href="#surat-tugas">
+    <a class="secretariat-quick-card quick-rose" href="index.php?page=dashboard&amp;view=surat-tugas">
         <span class="secretariat-quick-icon" aria-hidden="true">▧</span>
         <span><strong>Surat Tugas</strong><small><?= number_format($ringkasan['jumlah_surat_tugas']) ?> dokumen terhubung</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
@@ -111,7 +128,9 @@ foreach ($dashboard['jadwal'] as $agenda) {
         <span class="secretariat-stat-copy"><small>Pengingat baru</small><strong><?= number_format($ringkasan['notifikasi_baru']) ?></strong><span>Belum dibaca</span></span>
     </article>
 </section>
+<?php endif; ?>
 
+<?php if ($activeView === 'jadwal'): ?>
 <section class="secretariat-dashboard-grid hakim-dashboard-grid">
     <article class="secretariat-panel" id="jadwal">
         <div class="secretariat-panel-heading">
@@ -160,8 +179,10 @@ foreach ($dashboard['jadwal'] as $agenda) {
         <p class="hakim-calendar-note"><span aria-hidden="true"></span>Tanggal bertanda memiliki penugasan</p>
     </article>
 </section>
+<?php endif; ?>
 
-<section class="hakim-dashboard-bottom">
+<?php if ($activeView === 'pengingat'): ?>
+<section class="hakim-dashboard-bottom hakim-dashboard-single">
     <article class="secretariat-panel" id="pengingat">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Notifikasi akun</p><h2>Pengingat</h2></div>
@@ -184,7 +205,11 @@ foreach ($dashboard['jadwal'] as $agenda) {
             </ul>
         <?php endif; ?>
     </article>
+</section>
+<?php endif; ?>
 
+<?php if ($activeView === 'dokumen'): ?>
+<section class="hakim-dashboard-bottom hakim-dashboard-single">
     <article class="secretariat-panel" id="dokumen">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Berkas terkait</p><h2>Proposal / Makalah</h2></div>
@@ -201,7 +226,11 @@ foreach ($dashboard['jadwal'] as $agenda) {
             <?php endforeach; ?>
         <?php endif; ?>
     </article>
+</section>
+<?php endif; ?>
 
+<?php if ($activeView === 'surat-tugas'): ?>
+<section class="hakim-dashboard-bottom hakim-dashboard-single">
     <article class="secretariat-panel" id="surat-tugas">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Berkas terkait</p><h2>Surat Tugas</h2></div>
@@ -219,7 +248,9 @@ foreach ($dashboard['jadwal'] as $agenda) {
         <?php endif; ?>
     </article>
 </section>
+<?php endif; ?>
 
+<?php if ($activeView === 'pengajuan-terkait'): ?>
 <section class="secretariat-panel hakim-related-panel" id="pengajuan-terkait">
     <div class="secretariat-panel-heading">
         <div><p class="secretariat-eyebrow">Pemohon terkait</p><h2>Pengajuan yang Ditugaskan</h2></div>
@@ -245,3 +276,4 @@ foreach ($dashboard['jadwal'] as $agenda) {
         </div>
     <?php endif; ?>
 </section>
+<?php endif; ?>

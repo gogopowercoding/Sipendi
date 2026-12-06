@@ -1,15 +1,31 @@
 <?php
 $namaPengguna = Auth::user()['nama'];
 $tahunIni = date('Y');
+$viewDescriptions = [
+    'antrean' => 'Tinjau pengajuan yang telah disetujui dan tetapkan unit penempatan.',
+    'jadwal' => 'Pantau penempatan yang sedang dan akan berjalan.',
+    'dokumen' => 'Lihat dokumen terbaru dari pengajuan yang diproses.',
+    'notifikasi' => 'Periksa pemberitahuan terbaru untuk akun Anda.',
+    'rekap' => 'Lihat ringkasan layanan yang telah diproses tahun ini.',
+];
 ?>
 <section class="secretariat-hero">
     <div class="secretariat-hero-copy">
         <p class="secretariat-eyebrow">Area Kepegawaian</p>
-        <h1>Selamat datang,<br><?= e($namaPengguna) ?></h1>
-        <p>Kelola penempatan pemohon, pantau jadwal kegiatan, dan tindak lanjuti pengajuan yang telah disetujui Bagian Hukum.</p>
+        <?php if ($activeView === 'overview'): ?>
+            <h1>Selamat datang,<br><?= e($namaPengguna) ?></h1>
+            <p>Kelola penempatan pemohon, pantau jadwal kegiatan, dan tindak lanjuti pengajuan yang telah disetujui Bagian Hukum.</p>
+        <?php else: ?>
+            <h1><?= e($title) ?></h1>
+            <p><?= e($viewDescriptions[$activeView]) ?></p>
+        <?php endif; ?>
         <div class="secretariat-hero-actions">
-            <a class="secretariat-button" href="#antrean">Tinjau antrean <span aria-hidden="true">&rarr;</span></a>
-            <a class="secretariat-text-link" href="#jadwal">Lihat jadwal aktif</a>
+            <?php if ($activeView === 'overview'): ?>
+                <a class="secretariat-button" href="index.php?page=dashboard&amp;view=antrean">Tinjau antrean <span aria-hidden="true">&rarr;</span></a>
+                <a class="secretariat-text-link" href="index.php?page=dashboard&amp;view=jadwal">Lihat jadwal aktif</a>
+            <?php else: ?>
+                <a class="secretariat-button" href="index.php?page=dashboard">Kembali ke dashboard <span aria-hidden="true">&rarr;</span></a>
+            <?php endif; ?>
         </div>
     </div>
     <div class="secretariat-hero-visual" aria-hidden="true">
@@ -20,23 +36,24 @@ $tahunIni = date('Y');
     </div>
 </section>
 
+<?php if ($activeView === 'overview'): ?>
 <section class="secretariat-quick-actions" aria-label="Akses cepat">
-    <a class="secretariat-quick-card quick-green" href="#antrean">
+    <a class="secretariat-quick-card quick-green" href="index.php?page=dashboard&amp;view=antrean">
         <span class="secretariat-quick-icon" aria-hidden="true">▤</span>
         <span><strong>Antrean Penempatan</strong><small>Periksa pengajuan yang telah disetujui</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-blue" href="#jadwal">
+    <a class="secretariat-quick-card quick-blue" href="index.php?page=dashboard&amp;view=jadwal">
         <span class="secretariat-quick-icon" aria-hidden="true">▦</span>
         <span><strong>Jadwal Penempatan</strong><small>Pantau kegiatan yang sedang dan akan berjalan</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-gold" href="#dokumen">
+    <a class="secretariat-quick-card quick-gold" href="index.php?page=dashboard&amp;view=dokumen">
         <span class="secretariat-quick-icon" aria-hidden="true">▧</span>
         <span><strong>Dokumen Terbaru</strong><small>Lihat dokumen dari pengajuan yang diproses</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-rose" href="#notifikasi">
+    <a class="secretariat-quick-card quick-rose" href="index.php?page=dashboard&amp;view=notifikasi">
         <span class="secretariat-quick-icon" aria-hidden="true">♧</span>
         <span><strong>Notifikasi</strong><small><?= number_format($ringkasan['notifikasi_baru']) ?> pemberitahuan belum dibaca</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
@@ -61,8 +78,10 @@ $tahunIni = date('Y');
         <span class="secretariat-stat-copy"><small>Notifikasi baru</small><strong><?= number_format($ringkasan['notifikasi_baru']) ?></strong><span>Belum dibaca</span></span>
     </article>
 </section>
+<?php endif; ?>
 
-<div class="secretariat-dashboard-grid">
+<div class="secretariat-dashboard-grid<?= $activeView === 'overview' ? '' : ' secretariat-dashboard-grid-single' ?>">
+    <?php if ($activeView === 'antrean'): ?>
     <section class="secretariat-panel" id="antrean">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Perlu ditindaklanjuti</p><h2>Antrean Penempatan</h2></div>
@@ -83,7 +102,7 @@ $tahunIni = date('Y');
                     <?php if ($item['unit_diminta']): ?><p><strong>Preferensi unit:</strong> <?= e($item['unit_diminta']) ?></p><?php endif; ?>
                     <?php if ($item['keterangan']): ?><p><?= nl2br(e($item['keterangan'])) ?></p><?php endif; ?>
 
-                    <form class="ops-form" method="post" action="index.php?page=dashboard">
+                    <form class="ops-form" method="post" action="index.php?page=dashboard&amp;view=antrean">
                         <?= csrf_field() ?>
                         <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
                         <fieldset>
@@ -116,7 +135,9 @@ $tahunIni = date('Y');
             <p class="secretariat-empty">Belum ada pengajuan yang menunggu penempatan.</p>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activeView === 'notifikasi'): ?>
     <section class="secretariat-panel" id="notifikasi">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Informasi akun</p><h2>Notifikasi Terbaru</h2></div>
@@ -138,7 +159,9 @@ $tahunIni = date('Y');
             <p class="secretariat-empty">Belum ada notifikasi untuk akun Anda.</p>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activeView === 'jadwal'): ?>
     <section class="secretariat-panel" id="jadwal">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Agenda berjalan</p><h2>Jadwal Penempatan</h2></div>
@@ -157,7 +180,9 @@ $tahunIni = date('Y');
             <p class="secretariat-empty">Belum ada penempatan aktif atau terjadwal.</p>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activeView === 'rekap'): ?>
     <section class="secretariat-panel" id="rekap">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Layanan diproses</p><h2>Rekapitulasi <?= e($tahunIni) ?></h2></div>
@@ -170,7 +195,9 @@ $tahunIni = date('Y');
             <div><span class="secretariat-recap-icon quick-gold" aria-hidden="true">♧</span><span><strong>Narasumber</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['narasumber']) ?></b></div>
         </div>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activeView === 'dokumen'): ?>
     <section class="secretariat-panel secretariat-documents" id="dokumen">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Berkas pengajuan</p><h2>Dokumen Terbaru</h2></div>
@@ -195,4 +222,5 @@ $tahunIni = date('Y');
             <p class="secretariat-empty">Belum ada dokumen pada pengajuan yang diproses.</p>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 </div>

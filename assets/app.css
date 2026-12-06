@@ -536,6 +536,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .secretariat-stat-copy strong { color: #173b36; font-size: 1.35rem; line-height: 1.2; }
 .secretariat-stat-copy > span { color: #818d86; font-size: .64rem; }
 .secretariat-dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(300px, .82fr); align-items: start; gap: 12px; }
+.secretariat-dashboard-grid-single { grid-template-columns: minmax(0, 1fr); }
 .secretariat-panel { min-width: 0; padding: 17px; border: 1px solid #e9eeea; border-radius: 12px; background: white; box-shadow: 0 4px 15px #1a423008; scroll-margin-top: 92px; }
 .secretariat-panel-heading { display: flex; min-height: 39px; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .secretariat-panel-heading h2 { margin: 1px 0 0; color: #173b36; font-family: Georgia, serif; font-size: 1.08rem; line-height: 1.25; }
@@ -583,6 +584,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .hakim-calendar-note { display: flex; align-items: center; gap: 7px; margin: 12px 0 0; color: #718077; font-size: .65rem; }
 .hakim-calendar-note span { width: 8px; height: 8px; border-radius: 50%; background: #176653; }
 .hakim-dashboard-bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 12px; margin-top: 12px; }
+.hakim-dashboard-bottom.hakim-dashboard-single { grid-template-columns: minmax(0, 1fr); }
 .hakim-document-row { display: grid; grid-template-columns: 31px minmax(0, 1fr); align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid #edf1ed; }
 .hakim-document-row:last-child { border-bottom: 0; }
 .hakim-document-icon { display: grid; width: 29px; height: 34px; place-items: center; border: 1px solid #f1c6c6; border-radius: 5px; background: #fff4f3; color: #c94e4e; font-size: .52rem; font-weight: 800; }
