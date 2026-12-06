@@ -261,12 +261,6 @@ $bodyClass = $isKesekretariatanDashboard
         <?= $content ?>
     </main>
 </div>
-<?php elseif ($isHakimDashboard): ?>
-    <?php $notice = flash(); ?>
-    <?php if ($notice): ?>
-        <div class="notice hakim-notice <?= e($notice['type']) ?>" role="status"><?= e($notice['msg']) ?></div>
-    <?php endif; ?>
-    <?= $content ?>
 <?php else: ?>
 <header class="site-header">
     <a class="brand" href="index.php?page=home">
