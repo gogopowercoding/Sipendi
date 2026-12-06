@@ -31,6 +31,11 @@ final class AuthController
 
     public function cekPengajuan(): void
     {
+        $service = (string) ($_POST['service'] ?? $_GET['service'] ?? '');
+        if (!in_array($service, ['pkl', 'riset', 'skripsi', 'narasumber'], true)) {
+            $service = '';
+        }
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
             $nomorPengajuan = trim((string) ($_POST['nomor_pengajuan'] ?? ''));
@@ -48,7 +53,7 @@ final class AuthController
             }
 
             $_SESSION['_cek_pengajuan_result'] = $state;
-            redirect('cek-pengajuan');
+            redirect('cek-pengajuan', $service !== '' ? ['service' => $service] : []);
         }
 
         $state = $_SESSION['_cek_pengajuan_result'] ?? [];
@@ -62,6 +67,7 @@ final class AuthController
             'error' => $state['error'] ?? null,
             'form' => $state['form'] ?? [],
             'pengajuan' => $state['pengajuan'] ?? null,
+            'service' => $service,
         ]);
     }
 

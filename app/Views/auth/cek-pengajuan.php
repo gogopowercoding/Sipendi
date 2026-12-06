@@ -9,8 +9,9 @@
         <div class="notice error" role="alert"><?= e($error) ?></div>
     <?php endif; ?>
 
-    <form class="card form" method="post" action="index.php?page=cek-pengajuan">
+    <form class="card form" method="post" action="index.php?page=cek-pengajuan<?= $service !== '' ? '&amp;service=' . e($service) : '' ?>">
         <?= csrf_field() ?>
+        <?php if ($service !== ''): ?><input type="hidden" name="service" value="<?= e($service) ?>"><?php endif; ?>
         <label for="nomor_pengajuan">Nomor pengajuan</label>
         <input id="nomor_pengajuan" name="nomor_pengajuan" maxlength="30" autocomplete="off" required value="<?= e((string) ($form['nomor_pengajuan'] ?? '')) ?>">
         <label for="kode_akses">Kode akses (12 karakter)</label>

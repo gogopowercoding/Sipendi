@@ -1,23 +1,26 @@
 <div class="pkl-page service-dashboard">
     <nav class="pkl-menu" aria-label="Menu <?= e($title) ?>">
-        <a href="#beranda">Beranda</a>
-        <a href="#kegiatan">Kegiatan</a>
-        <a href="#persyaratan">Persyaratan</a>
-        <a href="#alur">Alur Proses</a>
-        <a href="#formulir">Formulir Pengajuan</a>
-        <a href="#status-pengajuan">Pengajuan Saya</a>
-        <a href="#panduan">Panduan</a>
-        <a href="#faq">FAQ</a>
+        <a href="index.php?page=home">Beranda</a>
+        <a href="index.php?page=<?= e($serviceType) ?>">Informasi Layanan</a>
+        <a href="index.php?page=<?= e($serviceType) ?>&amp;view=formulir">Formulir Pengajuan</a>
+        <a href="index.php?page=cek-pengajuan&amp;service=<?= e($serviceType) ?>">Cek Status</a>
     </nav>
 
     <section class="pkl-hero" id="beranda">
         <p class="eyebrow">Pengadilan Negeri Yogyakarta · Layanan Pendidikan</p>
-        <h1><?= e($title) ?></h1>
-        <p><?= e($description) ?></p>
+        <h1><?= e($activePage === 'formulir' ? 'Formulir Pengajuan' : ($activePage === 'status' ? 'Pengajuan Saya' : $title)) ?></h1>
+        <p><?= e($activePage === 'formulir' ? 'Lengkapi data dan dokumen untuk mengajukan ' . $title . '.' : ($activePage === 'status' ? 'Pantau perkembangan permohonan ' . $title . ' Anda.' : $description)) ?></p>
         <div class="pkl-hero-actions">
-            <a class="button button-gold" href="#kegiatan">Lihat kegiatan</a>
-            <a class="pkl-text-link" href="#persyaratan">Persyaratan</a>
-            <a class="pkl-text-link" href="#alur">Pelajari alur</a>
+            <?php if ($activePage === 'info'): ?>
+                <a class="button button-gold" href="index.php?page=<?= e($serviceType) ?>&amp;view=formulir">Ajukan Permohonan</a>
+                <a class="pkl-text-link" href="#kegiatan">Lihat kegiatan</a>
+                <a class="pkl-text-link" href="#persyaratan">Persyaratan</a>
+            <?php else: ?>
+                <a class="button button-gold" href="index.php?page=<?= e($serviceType) ?>">Informasi layanan</a>
+                <?php if ($activePage === 'formulir'): ?>
+                    <a class="pkl-text-link" href="index.php?page=cek-pengajuan&amp;service=<?= e($serviceType) ?>">Cek status pengajuan</a>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
         <div class="pkl-hero-note">
             <strong><?= e($audience) ?></strong>
@@ -25,6 +28,7 @@
         </div>
     </section>
 
+    <?php if ($activePage === 'info'): ?>
     <section class="pkl-section pkl-two-col service-dashboard-overview">
         <article class="pkl-panel service-summary" id="ringkasan">
             <p class="eyebrow">Informasi singkat</p>
@@ -83,7 +87,9 @@
             </ol>
         </article>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activePage === 'formulir'): ?>
     <section class="pkl-section" id="formulir">
         <div class="pkl-section-heading">
             <div><p class="eyebrow">Pendaftaran online</p><h2>Formulir Pengajuan</h2></div>
@@ -96,7 +102,7 @@
         <?php elseif (Auth::user() !== null && !$isPemohon): ?>
             <div class="pkl-callout"><strong>Gunakan akun pemohon atau keluar dari akun internal.</strong><p>Permohonan layanan pendidikan diajukan oleh pemohon atau pengunjung.</p></div>
         <?php else: ?>
-            <form class="pkl-form" method="post" action="index.php?page=<?= e($serviceType) ?>#formulir" enctype="multipart/form-data">
+            <form class="pkl-form" method="post" action="index.php?page=<?= e($serviceType) ?>&amp;view=formulir" enctype="multipart/form-data">
                 <?= csrf_field() ?>
                 <p class="pkl-form-intro">Isi data dengan lengkap. Unggah file PDF, JPG, atau PNG dengan ukuran maksimal 5 MB per file.</p>
                 <fieldset class="pkl-form-group">
@@ -237,7 +243,9 @@
             </form>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activePage === 'status'): ?>
     <section class="pkl-section" id="status-pengajuan">
         <div class="pkl-section-heading">
             <div><p class="eyebrow">Pantau permohonan</p><h2>Pengajuan Saya</h2></div>
@@ -262,11 +270,13 @@
         <?php else: ?>
             <div class="pkl-callout service-status-callout">
                 <div><strong>Sudah mengirim permohonan?</strong><p>Gunakan nomor pengajuan dan kode akses untuk melihat status terbaru.</p></div>
-                <a class="button" href="index.php?page=cek-pengajuan">Cek Status Pengajuan</a>
+                <a class="button" href="index.php?page=cek-pengajuan&amp;service=<?= e($serviceType) ?>">Cek Status Pengajuan</a>
             </div>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activePage === 'info'): ?>
     <section class="pkl-section" id="faq">
         <article class="pkl-panel service-faq">
             <p class="eyebrow">Pertanyaan umum</p>
@@ -279,6 +289,7 @@
             <?php endforeach; ?>
         </article>
     </section>
+    <?php endif; ?>
 
     <?php if ($hasil): ?>
         <dialog class="pkl-access-dialog" id="service-access-dialog" aria-labelledby="service-access-title">
@@ -295,7 +306,7 @@
                     <strong class="pkl-access-code"><?= e($hasil['kode_akses']) ?></strong>
                 </div>
                 <p>Gunakan keduanya untuk mengecek status dan membuat akun setelah pengajuan disetujui.</p>
-                <a class="button" href="index.php?page=cek-pengajuan">Cek Status</a>
+                <a class="button" href="index.php?page=cek-pengajuan&amp;service=<?= e($serviceType) ?>">Cek Status</a>
                 <form method="dialog"><button class="button button-outline" type="submit">Tutup</button></form>
             </div>
         </dialog>

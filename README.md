@@ -69,6 +69,8 @@ Saat Kesekretariatan menetapkan penempatan PKL/Magang, SIPENDI membuat PDF surat
 - `index.php?page=buat-akun-pemohon` — Buat akun setelah pengajuan disetujui
 - `index.php?page=dashboard` — Dashboard sesuai role akun
 
+Menu layanan membuka halaman terpisah dengan tampilan bersama: halaman informasi, formulir (`view=formulir`), dan cek status. PKL/Magang juga memiliki halaman kuota dan penempatan (`view=kuota`); kalender tersedia pada halaman yang sama. Menu Cek Status meneruskan konteks layanan melalui parameter `service` agar navigasi tetap konsisten. Pemohon berakun dapat melihat daftar pengajuan per layanan (`view=status`).
+
 Halaman layanan Penelitian/Riset, Skripsi/Tugas Akhir, dan Narasumber menyediakan ringkasan kegiatan, persyaratan, alur, FAQ, serta formulir pengajuan. Pengunjung dapat mengajukan tanpa login dengan mengisi data diri dan mengunggah surat permohonan; nomor pengajuan dan kode akses rahasia diberikan satu kali untuk pemantauan status. Skripsi/Riset juga meminta proposal atau ringkasan penelitian. Migrasi `20261206_pengajuan_riset.sql` menambahkan jenis dan tabel detail pengajuan Penelitian/Riset.
 
 Halaman PKL/Magang menghubungkan menu informasi, kuota bulanan, kalender jadwal penempatan, persyaratan, formulir, alur proses, peserta aktif, panduan, dan FAQ. Pemohon dapat mengajukan tanpa login dengan mengisi data diri; nomor pengajuan dan kode akses rahasia diberikan satu kali. Setelah disetujui Bagian Hukum, pemohon dapat membuat akun menggunakan nomor dan kode tersebut. Kalender menandai rentang penempatan aktif; kapasitas kuota tetap dihitung per unit per bulan. Pengajuan yang menunggu belum memakai kuota, sedangkan penempatan yang sudah ditetapkan memakai kapasitasnya.

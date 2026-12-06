@@ -10,6 +10,10 @@ final class HomeController
 
     public function layanan(string $jenis): void
     {
+        $activePage = (string) ($_GET['view'] ?? 'info');
+        if (!in_array($activePage, ['info', 'formulir', 'status'], true)) {
+            $activePage = 'info';
+        }
         $layanan = [
             'pkl' => [
                 'title' => 'PKL / Magang',
@@ -160,7 +164,7 @@ final class HomeController
                     $hasil = PengajuanService::ajukanTamu($pemohon, $jenisPengajuan, $data, $detail, [], $dokumen);
                     $_SESSION['_hasil_layanan'] = $hasil;
                 }
-                redirect($jenis);
+                redirect($jenis, ['view' => 'formulir']);
             } catch (DomainException | InvalidArgumentException $e) {
                 $error = $e->getMessage();
             }
@@ -168,6 +172,7 @@ final class HomeController
 
         View::render('home/service', $service + [
             'serviceType' => $jenis,
+            'activePage' => $activePage,
             'isPemohon' => $isPemohon,
             'profile' => $profile,
             'pengajuan' => $pengajuan,

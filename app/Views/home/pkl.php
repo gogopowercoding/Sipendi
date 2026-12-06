@@ -11,26 +11,30 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
 ?>
 <div class="pkl-page">
     <nav class="pkl-menu" aria-label="Menu PKL / Magang">
-        <a href="#beranda">Beranda</a>
-        <a href="#kuota">Kuota &amp; Penempatan</a>
-        <a href="#kalender">Kalender</a>
-        <a href="#persyaratan">Persyaratan</a>
-        <a href="#formulir">Formulir Pengajuan</a>
-        <a href="index.php?page=cek-pengajuan">Cek Status</a>
-        <a href="#alur">Alur Proses</a>
-        <a href="#peserta-aktif">Peserta Aktif</a>
-        <a href="#panduan">Panduan</a>
-        <a href="#faq">FAQ</a>
+        <a href="index.php?page=home">Beranda</a>
+        <a href="index.php?page=pkl">PKL / Magang</a>
+        <a href="index.php?page=pkl&amp;view=kuota">Kuota &amp; Penempatan</a>
+        <a href="index.php?page=pkl&amp;view=formulir">Formulir Pengajuan</a>
+        <a href="index.php?page=cek-pengajuan&amp;service=pkl">Cek Status</a>
     </nav>
 
     <section class="pkl-hero" id="beranda">
         <p class="eyebrow">Pengadilan Negeri Yogyakarta · Layanan Pendidikan</p>
-        <h1>PKL <span>/</span> Magang</h1>
-        <p>Pengalaman nyata untuk belajar dan berkontribusi dalam lingkungan peradilan.</p>
+        <h1><?= e($activePage === 'kuota' ? 'Kuota & Penempatan' : ($activePage === 'formulir' ? 'Formulir Pengajuan' : ($activePage === 'status' ? 'Status Pengajuan' : 'PKL / Magang'))) ?></h1>
+        <p><?= e($activePage === 'kuota' ? 'Periksa ketersediaan tempat dan jadwal penempatan sebelum menentukan periode.' : ($activePage === 'formulir' ? 'Lengkapi data dan dokumen untuk mengajukan permohonan PKL / Magang.' : ($activePage === 'status' ? 'Pantau perkembangan permohonan PKL / Magang Anda.' : 'Pengalaman nyata untuk belajar dan berkontribusi dalam lingkungan peradilan.'))) ?></p>
         <div class="pkl-hero-actions">
-            <a class="button button-gold" href="#formulir">Ajukan Permohonan</a>
-            <a class="pkl-text-link" href="index.php?page=cek-pengajuan">Cek status pengajuan</a>
-            <a class="pkl-text-link" href="#alur">Pelajari alur pengajuan</a>
+            <?php if ($activePage === 'info'): ?>
+                <a class="button button-gold" href="index.php?page=pkl&amp;view=formulir">Ajukan Permohonan</a>
+                <a class="pkl-text-link" href="index.php?page=pkl&amp;view=kuota">Lihat kuota</a>
+                <a class="pkl-text-link" href="#alur">Pelajari alur pengajuan</a>
+            <?php else: ?>
+                <a class="button button-gold" href="index.php?page=pkl">Informasi PKL / Magang</a>
+                <?php if ($activePage === 'kuota'): ?>
+                    <a class="pkl-text-link" href="index.php?page=pkl&amp;view=formulir">Ajukan Permohonan</a>
+                <?php elseif ($activePage === 'formulir'): ?>
+                    <a class="pkl-text-link" href="index.php?page=cek-pengajuan&amp;service=pkl">Cek status pengajuan</a>
+                <?php endif; ?>
+            <?php endif; ?>
         </div>
         <div class="pkl-hero-note">
             <strong>Untuk mahasiswa dan siswa</strong>
@@ -38,17 +42,18 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         </div>
     </section>
 
-    <?php if ($error): ?>
+    <?php if ($activePage === 'formulir' && $error): ?>
         <div class="notice error" role="alert"><?= e($error) ?></div>
     <?php endif; ?>
 
+    <?php if ($activePage === 'kuota'): ?>
     <section class="pkl-section" id="kuota">
         <div class="pkl-section-heading">
             <div><p class="eyebrow">Ketersediaan tempat</p><h2>Kuota &amp; Penempatan</h2></div>
             <div class="pkl-month-nav">
-                <a class="button button-outline" href="index.php?page=pkl&amp;bulan=<?= e($bulanSebelumnya) ?>#kuota" aria-label="Lihat bulan sebelumnya">&larr;</a>
+                <a class="button button-outline" href="index.php?page=pkl&amp;view=kuota&amp;bulan=<?= e($bulanSebelumnya) ?>" aria-label="Lihat bulan sebelumnya">&larr;</a>
                 <span><?= e($bulanLabel) ?></span>
-                <a class="button button-outline" href="index.php?page=pkl&amp;bulan=<?= e($bulanBerikutnya) ?>#kuota" aria-label="Lihat bulan berikutnya">&rarr;</a>
+                <a class="button button-outline" href="index.php?page=pkl&amp;view=kuota&amp;bulan=<?= e($bulanBerikutnya) ?>" aria-label="Lihat bulan berikutnya">&rarr;</a>
             </div>
         </div>
         <div class="pkl-table-wrap">
@@ -80,9 +85,9 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <div class="pkl-section-heading">
             <div><p class="eyebrow">Jadwal bulanan</p><h2>Kalender Penempatan</h2></div>
             <div class="pkl-month-nav">
-                <a class="button button-outline" href="index.php?page=pkl&amp;bulan=<?= e($bulanSebelumnya) ?>#kalender" aria-label="Lihat bulan sebelumnya">&larr;</a>
+                <a class="button button-outline" href="index.php?page=pkl&amp;view=kuota&amp;bulan=<?= e($bulanSebelumnya) ?>" aria-label="Lihat bulan sebelumnya">&larr;</a>
                 <span><?= e($bulanLabel) ?></span>
-                <a class="button button-outline" href="index.php?page=pkl&amp;bulan=<?= e($bulanBerikutnya) ?>#kalender" aria-label="Lihat bulan berikutnya">&rarr;</a>
+                <a class="button button-outline" href="index.php?page=pkl&amp;view=kuota&amp;bulan=<?= e($bulanBerikutnya) ?>" aria-label="Lihat bulan berikutnya">&rarr;</a>
             </div>
         </div>
         <div class="pkl-calendar-legend">
@@ -104,7 +109,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
                 if ($item['hari_ini']) $kelasHari .= ' is-today';
                 $labelHari = tgl($item['tanggal']) . (count($item['jadwal']) ? ', ' . count($item['jadwal']) . ' jadwal penempatan' : ', tidak ada jadwal penempatan');
                 ?>
-                <a class="<?= e($kelasHari) ?>" href="index.php?page=pkl&amp;bulan=<?= e($bulan) ?>&amp;tanggal=<?= e($item['tanggal']) ?>#kalender"
+                <a class="<?= e($kelasHari) ?>" href="index.php?page=pkl&amp;view=kuota&amp;bulan=<?= e($bulan) ?>&amp;tanggal=<?= e($item['tanggal']) ?>"
                    aria-label="<?= e($labelHari) ?>" <?= $item['hari_ini'] ? 'aria-current="date"' : '' ?>>
                     <span class="pkl-calendar-number"><?= (int) $item['nomor'] ?></span>
                     <span class="pkl-calendar-marker"><?= $item['jadwal'] ? count($item['jadwal']) . ' jadwal' : '&nbsp;' ?></span>
@@ -136,7 +141,9 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <p class="pkl-caption">Kalender menandai jadwal penempatan. Kuota tetap dihitung per bulan, bukan per hari.</p>
         <p class="pkl-caption">Pengajuan yang masih menunggu belum menahan kuota; kapasitas digunakan setelah Kesekretariatan menetapkan penempatan.</p>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activePage === 'info'): ?>
     <section class="pkl-section pkl-two-col" id="persyaratan">
         <article class="pkl-panel">
             <p class="eyebrow">Sebelum mendaftar</p>
@@ -160,7 +167,9 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
             </ol>
         </article>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activePage === 'formulir'): ?>
     <section class="pkl-section" id="formulir">
         <div class="pkl-section-heading">
             <div><p class="eyebrow">Pendaftaran online</p><h2>Formulir Pengajuan</h2></div>
@@ -199,7 +208,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <?php elseif ($isPemohon && !$profile): ?>
             <div class="pkl-callout"><strong>Profil pemohon belum lengkap.</strong><p>Hubungi pengelola SIPENDI untuk melengkapi data identitas dan institusi sebelum mengajukan.</p></div>
         <?php else: ?>
-            <form class="pkl-form" method="post" action="index.php?page=pkl#formulir" enctype="multipart/form-data">
+            <form class="pkl-form" method="post" action="index.php?page=pkl&amp;view=formulir" enctype="multipart/form-data">
                 <?= csrf_field() ?>
                 <p class="pkl-form-intro">Isi bagian bertanda <strong>*</strong>. Data bertanda opsional boleh dikosongkan.</p>
                 <fieldset class="pkl-form-group">
@@ -350,6 +359,9 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         </script>
     <?php endif; ?>
 
+    <?php endif; ?>
+
+    <?php if ($activePage === 'status'): ?>
     <?php if ($isPemohon): ?>
         <section class="pkl-section" id="status-pengajuan">
             <div class="pkl-section-heading"><div><p class="eyebrow">Akun Anda</p><h2>Status Pengajuan</h2></div></div>
@@ -389,11 +401,13 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <section class="pkl-section" id="status-pengajuan">
             <div class="pkl-section-heading"><div><p class="eyebrow">Tanpa login</p><h2>Cek Status Pengajuan</h2></div></div>
             <div class="pkl-callout"><strong>Sudah mengirim permohonan?</strong><p>Gunakan nomor pengajuan dan kode akses rahasia untuk melihat status terbaru.</p>
-                <a class="button" href="index.php?page=cek-pengajuan">Cek Status</a>
+                <a class="button" href="index.php?page=cek-pengajuan&amp;service=pkl">Cek Status</a>
             </div>
         </section>
     <?php endif; ?>
+    <?php endif; ?>
 
+    <?php if ($activePage === 'info'): ?>
     <section class="pkl-section" id="peserta-aktif">
         <div class="pkl-section-heading"><div><p class="eyebrow">Kegiatan yang sedang berjalan</p><h2>Peserta Aktif</h2></div></div>
         <div class="pkl-table-wrap">
@@ -409,7 +423,9 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         </div>
         <p class="pkl-caption">Informasi peserta ditampilkan secara ringkas tanpa mempublikasikan data identitas pribadi.</p>
     </section>
+    <?php endif; ?>
 
+    <?php if ($activePage === 'info'): ?>
     <section class="pkl-section pkl-two-col" id="panduan">
         <article class="pkl-panel">
             <p class="eyebrow">Panduan pengguna</p><h2>Siapkan permohonan dengan mudah</h2>
@@ -420,7 +436,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
                 <li>Simpan nomor dan kode akses, lalu cek status secara berkala.</li>
                 <li>Setelah disetujui Bagian Hukum, buat akun pemohon untuk masuk ke SIPENDI.</li>
             </ol>
-            <a class="pkl-inline-link" href="#formulir">Ke formulir pengajuan &rarr;</a>
+            <a class="pkl-inline-link" href="index.php?page=pkl&amp;view=formulir">Ke formulir pengajuan &rarr;</a>
         </article>
         <article class="pkl-panel" id="faq">
             <p class="eyebrow">Pertanyaan umum</p><h2>FAQ</h2>
@@ -431,4 +447,5 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
             <details><summary>Bagaimana memantau permohonan?</summary><p>Gunakan nomor pengajuan dan kode akses melalui menu Cek Status Pengajuan. Buat akun setelah permohonan disetujui Bagian Hukum.</p></details>
         </article>
     </section>
+    <?php endif; ?>
 </div>

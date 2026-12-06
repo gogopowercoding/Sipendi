@@ -24,18 +24,27 @@ $isHukumPage = Auth::role() === 'hukum'
         'dokumen-pengajuan',
     ], true);
 $currentPortalPage = (string) ($_GET['page'] ?? '');
+$currentPortalView = (string) ($_GET['view'] ?? 'info');
 $servicePageTitles = [
     'riset' => 'Penelitian / Riset',
     'skripsi' => 'Skripsi / Tugas Akhir',
     'narasumber' => 'Narasumber',
 ];
+$statusService = (string) ($_GET['service'] ?? '');
+$isPublicStatusPage = Auth::user() === null
+    && $currentPortalPage === 'cek-pengajuan'
+    && in_array($statusService, ['pkl', 'riset', 'skripsi', 'narasumber'], true);
 $isPemohonPage = Auth::role() === 'pemohon'
     && in_array($currentPortalPage, ['dashboard', 'pkl', 'riset', 'skripsi', 'narasumber'], true);
-$isPublicPklPage = Auth::user() === null && (string) ($_GET['page'] ?? '') === 'pkl';
+$isPublicPklPage = Auth::user() === null
+    && ($currentPortalPage === 'pkl' || ($isPublicStatusPage && $statusService === 'pkl'));
 $isHomePage = (string) ($_GET['page'] ?? 'home') === 'home';
-$isPublicServicePage = Auth::user() === null && isset($servicePageTitles[$currentPortalPage]);
+$isPublicServicePage = Auth::user() === null
+    && (isset($servicePageTitles[$currentPortalPage])
+        || ($isPublicStatusPage && isset($servicePageTitles[$statusService])));
 $isEducationServicePortalPage = $isPublicPklPage
     || $isPublicServicePage
+    || $isPublicStatusPage
     || ($isPemohonPage && isset($servicePageTitles[$currentPortalPage]));
 $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png')
     && is_readable(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png');
@@ -45,7 +54,7 @@ $bodyClass = $isKesekretariatanDashboard
         ? 'secretariat-dashboard-page'
         : ($isHukumPage
             ? 'secretariat-dashboard-page'
-            : (($isPemohonPage || $isPublicPklPage || $isPublicServicePage)
+            : (($isPemohonPage || $isPublicPklPage || $isPublicServicePage || $isPublicStatusPage)
                 ? 'secretariat-dashboard-page pemohon-portal-page' . ($isEducationServicePortalPage ? ' education-service-portal-page' : '')
                 : 'home-page general-site-page')));
 ?>
@@ -244,47 +253,39 @@ $bodyClass = $isKesekretariatanDashboard
     <?php endif; ?>
     <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
 </footer>
-<?php elseif ($isPemohonPage || $isPublicPklPage || $isPublicServicePage): ?>
+<?php elseif ($isPemohonPage || $isPublicPklPage || $isPublicServicePage || $isPublicStatusPage): ?>
     <?php
-    $currentPemohonPage = $currentPortalPage ?: 'dashboard';
+    $currentPemohonPage = $isPublicStatusPage ? $statusService : ($currentPortalPage ?: 'dashboard');
     $pemohonMenu = $isPemohonPage
         ? [
             ['page' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
             ['page' => 'pkl', 'label' => 'PKL / Magang', 'icon' => '▤'],
-            ['page' => 'pkl#status-pengajuan', 'label' => 'Status Pengajuan', 'icon' => '◷'],
-            ['page' => 'pkl#kuota', 'label' => 'Kuota & Penempatan', 'icon' => '▦'],
-            ['page' => 'pkl#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
+            ['page' => 'pkl', 'view' => 'kuota', 'label' => 'Kuota & Penempatan', 'icon' => '▦'],
+            ['page' => 'pkl', 'view' => 'formulir', 'label' => 'Formulir Pengajuan PKL', 'icon' => '＋'],
+            ['page' => 'pkl', 'view' => 'status', 'label' => 'Status Pengajuan PKL', 'icon' => '◷'],
             ['page' => 'riset', 'label' => 'Penelitian / Riset', 'icon' => '⌕'],
+            ['page' => 'riset', 'view' => 'formulir', 'label' => 'Formulir Pengajuan Riset', 'icon' => '＋'],
+            ['page' => 'riset', 'view' => 'status', 'label' => 'Status Pengajuan Riset', 'icon' => '◷'],
             ['page' => 'skripsi', 'label' => 'Skripsi / Tugas Akhir', 'icon' => '▧'],
+            ['page' => 'skripsi', 'view' => 'formulir', 'label' => 'Formulir Pengajuan Skripsi', 'icon' => '＋'],
+            ['page' => 'skripsi', 'view' => 'status', 'label' => 'Status Pengajuan Skripsi', 'icon' => '◷'],
             ['page' => 'narasumber', 'label' => 'Narasumber', 'icon' => '♧'],
+            ['page' => 'narasumber', 'view' => 'formulir', 'label' => 'Formulir Pengajuan Narasumber', 'icon' => '＋'],
+            ['page' => 'narasumber', 'view' => 'status', 'label' => 'Status Pengajuan Narasumber', 'icon' => '◷'],
+            ['page' => 'cek-pengajuan', 'service' => 'pkl', 'label' => 'Cek Status', 'icon' => '◷'],
         ]
         : ($isPublicPklPage ? [
             ['page' => 'home', 'label' => 'Beranda', 'icon' => '⌂'],
             ['page' => 'pkl', 'label' => 'PKL / Magang', 'icon' => '▤'],
-            ['page' => 'pkl#kuota', 'label' => 'Kuota & Penempatan', 'icon' => '▦'],
-            ['page' => 'pkl#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
-            ['page' => 'cek-pengajuan', 'label' => 'Cek Status', 'icon' => '◷'],
+            ['page' => 'pkl', 'view' => 'kuota', 'label' => 'Kuota & Penempatan', 'icon' => '▦'],
+            ['page' => 'pkl', 'view' => 'formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
+            ['page' => 'cek-pengajuan', 'service' => 'pkl', 'label' => 'Cek Status', 'icon' => '◷'],
         ] : [
             ['page' => 'home', 'label' => 'Beranda', 'icon' => '⌂'],
             ['page' => $currentPemohonPage, 'label' => $servicePageTitles[$currentPemohonPage], 'icon' => '▤'],
-            ['page' => $currentPemohonPage . '#kegiatan', 'label' => 'Kegiatan', 'icon' => '▦'],
-            ['page' => $currentPemohonPage . '#persyaratan', 'label' => 'Persyaratan', 'icon' => '▧'],
-            ['page' => $currentPemohonPage . '#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
-            ['page' => $currentPemohonPage . '#status-pengajuan', 'label' => 'Pengajuan Saya', 'icon' => '◷'],
-            ['page' => $currentPemohonPage . '#panduan', 'label' => 'Panduan', 'icon' => '▤'],
-            ['page' => $currentPemohonPage . '#faq', 'label' => 'FAQ', 'icon' => '?'],
-            ['page' => 'cek-pengajuan', 'label' => 'Cek Status', 'icon' => '◷'],
+            ['page' => $currentPemohonPage, 'view' => 'formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
+            ['page' => 'cek-pengajuan', 'service' => $currentPemohonPage, 'label' => 'Cek Status', 'icon' => '◷'],
         ]);
-    if ($isPemohonPage && isset($servicePageTitles[$currentPemohonPage])) {
-        $pemohonMenu = array_merge($pemohonMenu, [
-            ['page' => $currentPemohonPage . '#kegiatan', 'label' => 'Kegiatan', 'icon' => '▦'],
-            ['page' => $currentPemohonPage . '#persyaratan', 'label' => 'Persyaratan', 'icon' => '▧'],
-            ['page' => $currentPemohonPage . '#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
-            ['page' => $currentPemohonPage . '#status-pengajuan', 'label' => 'Pengajuan Saya', 'icon' => '◷'],
-            ['page' => $currentPemohonPage . '#panduan', 'label' => 'Panduan', 'icon' => '▤'],
-            ['page' => $currentPemohonPage . '#faq', 'label' => 'FAQ', 'icon' => '?'],
-        ]);
-    }
     $portalSidebarLabel = $isPemohonPage
         ? 'MENU PEMOHON'
         : ($isPublicPklPage ? 'LAYANAN PKL / MAGANG' : 'LAYANAN ' . mb_strtoupper($servicePageTitles[$currentPemohonPage], 'UTF-8'));
@@ -310,7 +311,7 @@ $bodyClass = $isKesekretariatanDashboard
         </div>
         <?php else: ?>
         <div class="secretariat-account">
-            <a class="button button-small button-quiet" href="index.php?page=cek-pengajuan">Cek Status</a>
+            <a class="button button-small button-quiet" href="index.php?page=cek-pengajuan&amp;service=<?= e($currentPemohonPage) ?>">Cek Status</a>
             <a class="button button-small" href="index.php?page=login">Masuk</a>
         </div>
         <?php endif; ?>
@@ -329,14 +330,13 @@ $bodyClass = $isKesekretariatanDashboard
         <p class="secretariat-sidebar-label"><?= e($portalSidebarLabel) ?></p>
         <?php foreach ($pemohonMenu as $menu): ?>
             <?php
-            [$menuPage, $menuAnchor] = array_pad(explode('#', $menu['page'], 2), 2, null);
-            $isCurrent = $isPemohonPage
-                ? ($currentPemohonPage === 'dashboard'
-                    ? $menuPage === 'dashboard'
-                    : ($menuPage === $currentPemohonPage && $menuAnchor === null))
-                : ($currentPemohonPage === $menuPage && $menuAnchor === null);
+            $menuView = $menu['view'] ?? 'info';
+            $isCurrent = $currentPortalPage === $menu['page'] && $currentPortalView === $menuView;
+            $menuHref = 'index.php?page=' . $menu['page']
+                . (isset($menu['view']) ? '&view=' . $menu['view'] : '')
+                . (isset($menu['service']) ? '&service=' . $menu['service'] : '');
             ?>
-            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($menuPage) ?><?= $menuAnchor !== null ? '#' . e($menuAnchor) : '' ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="<?= e($menuHref) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
                 <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
             </a>
         <?php endforeach; ?>
@@ -356,7 +356,7 @@ $bodyClass = $isKesekretariatanDashboard
         <a href="index.php?page=home#tentang">Tentang SIPENDI</a>
         <a href="index.php?page=home#layanan">Layanan</a>
         <a href="index.php?page=home#alur">Panduan</a>
-        <a href="index.php?page=cek-pengajuan">Cek Status</a>
+        <a href="index.php?page=cek-pengajuan&amp;service=<?= e($currentPemohonPage) ?>">Cek Status</a>
     </nav>
     <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
 </footer>

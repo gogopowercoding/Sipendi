@@ -8,6 +8,10 @@ final class PklController
         $user = Auth::user();
         $isPemohon = $user !== null && $user['role'] === 'pemohon';
         $isTamu = $user === null;
+        $activePage = (string) ($_GET['view'] ?? 'info');
+        if (!in_array($activePage, ['info', 'kuota', 'formulir', 'status'], true)) {
+            $activePage = 'info';
+        }
         $bulan = (string) ($_GET['bulan'] ?? date('Y-m'));
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
             $bulan = date('Y-m');
@@ -69,7 +73,7 @@ final class PklController
                         $dokumen
                     );
                     flash('Permohonan berhasil dikirim. Nomor pengajuan: ' . $this->nomorPengajuan($id));
-                    redirect('pkl');
+                    redirect('pkl', ['view' => 'formulir']);
                 }
 
                 $hasilTamu = PengajuanService::ajukanTamu(
@@ -82,7 +86,7 @@ final class PklController
                 );
                 $_SESSION['pkl_pengajuan_tamu_id'] = $hasilTamu['id'];
                 $_SESSION['pkl_hasil_tamu'] = $hasilTamu;
-                redirect('pkl');
+                redirect('pkl', ['view' => 'formulir']);
             } catch (DomainException | InvalidArgumentException $e) {
                 $error = $e->getMessage();
                 if ($isPemohon) {
@@ -139,6 +143,7 @@ final class PklController
 
         View::render('home/pkl', [
             'title' => 'PKL / Magang',
+            'activePage' => $activePage,
             'user' => $user,
             'isPemohon' => $isPemohon,
             'isTamu' => $isTamu,
