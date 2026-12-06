@@ -162,6 +162,7 @@ final class DashboardModel
         $row = Database::one(
             "SELECT
                 COUNT(CASE WHEN jenis = 'pkl_magang' THEN 1 END) AS pkl_magang,
+                COUNT(CASE WHEN jenis = 'penelitian_riset' THEN 1 END) AS penelitian_riset,
                 COUNT(CASE WHEN jenis = 'skripsi_ta' THEN 1 END) AS skripsi_ta,
                 COUNT(CASE WHEN jenis = 'narasumber' THEN 1 END) AS narasumber
              FROM pengajuan
@@ -171,6 +172,7 @@ final class DashboardModel
 
         return [
             'pkl_magang' => (int) ($row['pkl_magang'] ?? 0),
+            'penelitian_riset' => (int) ($row['penelitian_riset'] ?? 0),
             'skripsi_ta' => (int) ($row['skripsi_ta'] ?? 0),
             'narasumber' => (int) ($row['narasumber'] ?? 0),
         ];

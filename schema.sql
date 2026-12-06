@@ -113,7 +113,7 @@ CREATE TABLE pengajuan (
   id               INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   nomor_pengajuan  VARCHAR(30) NOT NULL UNIQUE COMMENT 'mis. PKL/2026/12/0001',
   pemohon_id       INT UNSIGNED NULL COMMENT 'NULL selama pengajuan tamu belum diklaim',
-  jenis            ENUM('pkl_magang','skripsi_ta','narasumber') NOT NULL,
+  jenis            ENUM('pkl_magang','penelitian_riset','skripsi_ta','narasumber') NOT NULL,
   instansi_asal    VARCHAR(150) NOT NULL,
   judul            VARCHAR(255) NOT NULL COMMENT 'judul kegiatan / skripsi / tema',
   tgl_mulai        DATE NOT NULL,
@@ -184,6 +184,15 @@ CREATE TABLE pengajuan_skripsi (
   CONSTRAINT fk_psk_pj     FOREIGN KEY (pengajuan_id)     REFERENCES pengajuan(id) ON DELETE CASCADE,
   CONSTRAINT fk_psk_bidang FOREIGN KEY (bidang_id)        REFERENCES bidang_hukum(id) ON DELETE SET NULL,
   CONSTRAINT fk_psk_hakim  FOREIGN KEY (hakim_diminta_id) REFERENCES hakim(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE pengajuan_riset (
+  pengajuan_id      INT UNSIGNED PRIMARY KEY,
+  bidang_penelitian VARCHAR(150) NULL,
+  jenjang           ENUM('d3','d4','s1','s2','s3','lainnya') NOT NULL DEFAULT 's1',
+  rumusan_masalah   TEXT NULL,
+  metode_penelitian VARCHAR(150) NULL,
+  CONSTRAINT fk_pr_pj FOREIGN KEY (pengajuan_id) REFERENCES pengajuan(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE pengajuan_narasumber (

@@ -48,7 +48,12 @@ const STATUS_LABEL = [
     'selesai' => 'Selesai', 'ditolak' => 'Ditolak', 'dibatalkan' => 'Dibatalkan',
 ];
 
-const JENIS_LABEL = ['pkl_magang' => 'PKL / Magang', 'skripsi_ta' => 'Skripsi / Tugas Akhir', 'narasumber' => 'Narasumber'];
+const JENIS_LABEL = [
+    'pkl_magang' => 'PKL / Magang',
+    'penelitian_riset' => 'Penelitian / Riset',
+    'skripsi_ta' => 'Skripsi / Tugas Akhir',
+    'narasumber' => 'Narasumber',
+];
 
 function badge(string $status): string
 {

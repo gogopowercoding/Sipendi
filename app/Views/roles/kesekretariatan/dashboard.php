@@ -165,6 +165,7 @@ $tahunIni = date('Y');
         </div>
         <div class="secretariat-recap-list">
             <div><span class="secretariat-recap-icon quick-green" aria-hidden="true">▤</span><span><strong>PKL / Magang</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['pkl_magang']) ?></b></div>
+            <div><span class="secretariat-recap-icon quick-gold" aria-hidden="true">⌕</span><span><strong>Penelitian / Riset</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['penelitian_riset']) ?></b></div>
             <div><span class="secretariat-recap-icon quick-blue" aria-hidden="true">⌕</span><span><strong>Skripsi / Tugas Akhir</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['skripsi_ta']) ?></b></div>
             <div><span class="secretariat-recap-icon quick-gold" aria-hidden="true">♧</span><span><strong>Narasumber</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['narasumber']) ?></b></div>
         </div>

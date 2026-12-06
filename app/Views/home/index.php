@@ -1,3 +1,7 @@
+<?php
+$hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png')
+    && is_readable(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png');
+?>
 <section class="home-hero" id="tentang">
     <div class="home-hero-copy">
         <p class="eyebrow">Selamat datang di</p>
@@ -15,7 +19,11 @@
         <div class="home-visual-orbit home-visual-orbit-one"></div>
         <div class="home-visual-orbit home-visual-orbit-two"></div>
         <div class="home-visual-emblem">
-            <img src="index.php?page=logo" alt="">
+            <?php if ($hasSipendiLogo): ?>
+                <img src="index.php?page=logo" alt="">
+            <?php else: ?>
+                <span class="home-visual-fallback">S</span>
+            <?php endif; ?>
         </div>
         <span class="home-visual-caption">Pendidikan untuk peradilan yang lebih baik</span>
     </div>

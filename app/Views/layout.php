@@ -23,27 +23,43 @@ $isHukumPage = Auth::role() === 'hukum'
         'hukum-dokumentasi',
         'dokumen-pengajuan',
     ], true);
+$currentPortalPage = (string) ($_GET['page'] ?? '');
+$servicePageTitles = [
+    'riset' => 'Penelitian / Riset',
+    'skripsi' => 'Skripsi / Tugas Akhir',
+    'narasumber' => 'Narasumber',
+];
 $isPemohonPage = Auth::role() === 'pemohon'
-    && in_array((string) ($_GET['page'] ?? ''), ['dashboard', 'pkl'], true);
+    && in_array($currentPortalPage, ['dashboard', 'pkl', 'riset', 'skripsi', 'narasumber'], true);
 $isPublicPklPage = Auth::user() === null && (string) ($_GET['page'] ?? '') === 'pkl';
 $isHomePage = (string) ($_GET['page'] ?? 'home') === 'home';
+$isPublicServicePage = Auth::user() === null && isset($servicePageTitles[$currentPortalPage]);
+$isEducationServicePortalPage = $isPublicPklPage
+    || $isPublicServicePage
+    || ($isPemohonPage && isset($servicePageTitles[$currentPortalPage]));
+$hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png')
+    && is_readable(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png');
 $bodyClass = $isKesekretariatanDashboard
     ? 'secretariat-dashboard-page'
     : ($isHakimPage
         ? 'secretariat-dashboard-page'
         : ($isHukumPage
             ? 'secretariat-dashboard-page'
-            : (($isPemohonPage || $isPublicPklPage)
-                ? 'secretariat-dashboard-page pemohon-portal-page'
-                : ($isHomePage ? 'home-page' : ''))));
+            : (($isPemohonPage || $isPublicPklPage || $isPublicServicePage)
+                ? 'secretariat-dashboard-page pemohon-portal-page' . ($isEducationServicePortalPage ? ' education-service-portal-page' : '')
+                : 'home-page general-site-page')));
 ?>
 <body class="<?= e($bodyClass) ?>">
 <?php if ($isKesekretariatanDashboard): ?>
 <header class="secretariat-topbar">
-    <a class="brand" href="index.php?page=home">
-        <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
-        <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
-    </a>
+    <nav class="home-top-nav" aria-label="Navigasi SIPENDI">
+        <a href="index.php?page=home">Beranda</a>
+        <a href="index.php?page=home#tentang">Tentang</a>
+        <a href="index.php?page=home#layanan">Informasi</a>
+        <a href="index.php?page=home#alur">Panduan</a>
+        <a href="index.php?page=home#kontak">Kontak</a>
+    </nav>
+    <time class="home-date" datetime="<?= e(date('Y-m-d')) ?>"><span aria-hidden="true">▦</span><?= e(date('d/m/Y')) ?></time>
     <div class="secretariat-tools">
         <form class="secretariat-search" id="secretariat-search" role="search">
             <label class="visually-hidden" for="secretariat-search-input">Cari informasi dashboard</label>
@@ -71,6 +87,14 @@ $bodyClass = $isKesekretariatanDashboard
 </header>
 <div class="secretariat-shell">
     <aside class="secretariat-sidebar" aria-label="Menu dashboard">
+        <a class="brand home-brand secretariat-sidebar-brand" href="index.php?page=home">
+            <?php if ($hasSipendiLogo): ?>
+                <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
+            <?php else: ?>
+                <span class="brand-mark brand-mark-fallback" aria-hidden="true">S</span>
+            <?php endif; ?>
+            <span><strong>SIPENDI</strong><small>Sistem Informasi Pendidikan<br>Pengadilan Negeri Yogyakarta</small></span>
+        </a>
         <p class="secretariat-sidebar-label">MENU UTAMA</p>
         <a class="is-current" href="index.php?page=dashboard" aria-current="page"><span aria-hidden="true">⌂</span>Dashboard</a>
         <a href="#antrean"><span aria-hidden="true">▤</span>Antrean Penempatan</a>
@@ -78,11 +102,7 @@ $bodyClass = $isKesekretariatanDashboard
         <a href="#dokumen"><span aria-hidden="true">▧</span>Dokumen Terbaru</a>
         <a href="#notifikasi"><span aria-hidden="true">♧</span>Notifikasi</a>
         <a href="#rekap"><span aria-hidden="true">▥</span>Rekapitulasi</a>
-        <div class="secretariat-sidebar-note">
-            <span aria-hidden="true">✦</span>
-            <strong>Melayani dengan integritas</strong>
-            <small>Pengadilan Negeri Yogyakarta</small>
-        </div>
+        <p class="home-sidebar-motto">Pendidikan untuk peradilan yang lebih baik.</p>
     </aside>
     <main class="secretariat-content">
         <?php $notice = flash(); ?>
@@ -92,6 +112,16 @@ $bodyClass = $isKesekretariatanDashboard
         <?= $content ?>
     </main>
 </div>
+<footer class="home-footer secretariat-footer">
+    <div class="home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
+    <nav aria-label="Tautan informasi">
+        <a href="index.php?page=home#tentang">Tentang SIPENDI</a>
+        <a href="index.php?page=home#layanan">Layanan</a>
+        <a href="index.php?page=home#alur">Panduan</a>
+        <a href="index.php?page=cek-pengajuan">Cek Status</a>
+    </nav>
+    <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
+</footer>
 <script>
     const secretariatSearch = document.getElementById('secretariat-search');
     const secretariatSearchInput = document.getElementById('secretariat-search-input');
@@ -151,10 +181,14 @@ $bodyClass = $isKesekretariatanDashboard
     $dashboardRoleLabel = $isHakimLayout ? 'Hakim' : 'Bagian Hukum';
     ?>
 <header class="secretariat-topbar">
-    <a class="brand" href="index.php?page=home">
-        <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
-        <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
-    </a>
+    <nav class="home-top-nav" aria-label="Navigasi SIPENDI">
+        <a href="index.php?page=home">Beranda</a>
+        <a href="index.php?page=home#tentang">Tentang</a>
+        <a href="index.php?page=home#layanan">Informasi</a>
+        <a href="index.php?page=home#alur">Panduan</a>
+        <a href="index.php?page=home#kontak">Kontak</a>
+    </nav>
+    <time class="home-date" datetime="<?= e(date('Y-m-d')) ?>"><span aria-hidden="true">▦</span><?= e(date('d/m/Y')) ?></time>
     <div class="secretariat-tools">
         <div class="secretariat-account">
             <span class="secretariat-account-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Auth::user()['nama'], 0, 1, 'UTF-8'), 'UTF-8')) ?></span>
@@ -168,6 +202,14 @@ $bodyClass = $isKesekretariatanDashboard
 </header>
 <div class="secretariat-shell">
     <aside class="secretariat-sidebar" aria-label="Menu dashboard <?= e($dashboardRoleLabel) ?>">
+        <a class="brand home-brand secretariat-sidebar-brand" href="index.php?page=home">
+            <?php if ($hasSipendiLogo): ?>
+                <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
+            <?php else: ?>
+                <span class="brand-mark brand-mark-fallback" aria-hidden="true">S</span>
+            <?php endif; ?>
+            <span><strong>SIPENDI</strong><small>Sistem Informasi Pendidikan<br>Pengadilan Negeri Yogyakarta</small></span>
+        </a>
         <p class="secretariat-sidebar-label">MENU UTAMA</p>
         <?php foreach ($dashboardMenu as $menu): ?>
             <?php
@@ -178,11 +220,7 @@ $bodyClass = $isKesekretariatanDashboard
                 <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
             </a>
         <?php endforeach; ?>
-        <div class="secretariat-sidebar-note">
-            <span aria-hidden="true">✦</span>
-            <strong>Melayani dengan integritas</strong>
-            <small>Pengadilan Negeri Yogyakarta</small>
-        </div>
+        <p class="home-sidebar-motto">Pendidikan untuk peradilan yang lebih baik.</p>
     </aside>
     <main class="secretariat-content">
         <?php $notice = flash(); ?>
@@ -192,9 +230,19 @@ $bodyClass = $isKesekretariatanDashboard
         <?= $content ?>
     </main>
 </div>
-<?php elseif ($isPemohonPage || $isPublicPklPage): ?>
+<footer class="home-footer secretariat-footer">
+    <div class="home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
+    <nav aria-label="Tautan informasi">
+        <a href="index.php?page=home#tentang">Tentang SIPENDI</a>
+        <a href="index.php?page=home#layanan">Layanan</a>
+        <a href="index.php?page=home#alur">Panduan</a>
+        <a href="index.php?page=cek-pengajuan">Cek Status</a>
+    </nav>
+    <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
+</footer>
+<?php elseif ($isPemohonPage || $isPublicPklPage || $isPublicServicePage): ?>
     <?php
-    $currentPemohonPage = (string) ($_GET['page'] ?? 'dashboard');
+    $currentPemohonPage = $currentPortalPage ?: 'dashboard';
     $pemohonMenu = $isPemohonPage
         ? [
             ['page' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
@@ -202,20 +250,50 @@ $bodyClass = $isKesekretariatanDashboard
             ['page' => 'pkl#status-pengajuan', 'label' => 'Status Pengajuan', 'icon' => '◷'],
             ['page' => 'pkl#kuota', 'label' => 'Kuota & Penempatan', 'icon' => '▦'],
             ['page' => 'pkl#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
+            ['page' => 'riset', 'label' => 'Penelitian / Riset', 'icon' => '⌕'],
+            ['page' => 'skripsi', 'label' => 'Skripsi / Tugas Akhir', 'icon' => '▧'],
+            ['page' => 'narasumber', 'label' => 'Narasumber', 'icon' => '♧'],
         ]
-        : [
+        : ($isPublicPklPage ? [
             ['page' => 'home', 'label' => 'Beranda', 'icon' => '⌂'],
             ['page' => 'pkl', 'label' => 'PKL / Magang', 'icon' => '▤'],
             ['page' => 'pkl#kuota', 'label' => 'Kuota & Penempatan', 'icon' => '▦'],
             ['page' => 'pkl#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
             ['page' => 'cek-pengajuan', 'label' => 'Cek Status', 'icon' => '◷'],
-        ];
+        ] : [
+            ['page' => 'home', 'label' => 'Beranda', 'icon' => '⌂'],
+            ['page' => $currentPemohonPage, 'label' => $servicePageTitles[$currentPemohonPage], 'icon' => '▤'],
+            ['page' => $currentPemohonPage . '#kegiatan', 'label' => 'Kegiatan', 'icon' => '▦'],
+            ['page' => $currentPemohonPage . '#persyaratan', 'label' => 'Persyaratan', 'icon' => '▧'],
+            ['page' => $currentPemohonPage . '#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
+            ['page' => $currentPemohonPage . '#status-pengajuan', 'label' => 'Pengajuan Saya', 'icon' => '◷'],
+            ['page' => $currentPemohonPage . '#panduan', 'label' => 'Panduan', 'icon' => '▤'],
+            ['page' => $currentPemohonPage . '#faq', 'label' => 'FAQ', 'icon' => '?'],
+            ['page' => 'cek-pengajuan', 'label' => 'Cek Status', 'icon' => '◷'],
+        ]);
+    if ($isPemohonPage && isset($servicePageTitles[$currentPemohonPage])) {
+        $pemohonMenu = array_merge($pemohonMenu, [
+            ['page' => $currentPemohonPage . '#kegiatan', 'label' => 'Kegiatan', 'icon' => '▦'],
+            ['page' => $currentPemohonPage . '#persyaratan', 'label' => 'Persyaratan', 'icon' => '▧'],
+            ['page' => $currentPemohonPage . '#formulir', 'label' => 'Formulir Pengajuan', 'icon' => '＋'],
+            ['page' => $currentPemohonPage . '#status-pengajuan', 'label' => 'Pengajuan Saya', 'icon' => '◷'],
+            ['page' => $currentPemohonPage . '#panduan', 'label' => 'Panduan', 'icon' => '▤'],
+            ['page' => $currentPemohonPage . '#faq', 'label' => 'FAQ', 'icon' => '?'],
+        ]);
+    }
+    $portalSidebarLabel = $isPemohonPage
+        ? 'MENU PEMOHON'
+        : ($isPublicPklPage ? 'LAYANAN PKL / MAGANG' : 'LAYANAN ' . mb_strtoupper($servicePageTitles[$currentPemohonPage], 'UTF-8'));
     ?>
 <header class="secretariat-topbar">
-    <a class="brand" href="index.php?page=home">
-        <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
-        <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
-    </a>
+    <nav class="home-top-nav" aria-label="Navigasi SIPENDI">
+        <a href="index.php?page=home">Beranda</a>
+        <a href="index.php?page=home#tentang">Tentang</a>
+        <a href="index.php?page=home#layanan">Informasi</a>
+        <a href="index.php?page=home#alur">Panduan</a>
+        <a href="index.php?page=home#kontak">Kontak</a>
+    </nav>
+    <time class="home-date" datetime="<?= e(date('Y-m-d')) ?>"><span aria-hidden="true">▦</span><?= e(date('d/m/Y')) ?></time>
     <div class="secretariat-tools">
         <?php if ($isPemohonPage): ?>
         <div class="secretariat-account">
@@ -235,26 +313,30 @@ $bodyClass = $isKesekretariatanDashboard
     </div>
 </header>
 <div class="secretariat-shell">
-    <aside class="secretariat-sidebar" aria-label="<?= $isPemohonPage ? 'Menu dashboard pemohon' : 'Menu layanan PKL / Magang' ?>">
-        <p class="secretariat-sidebar-label"><?= $isPemohonPage ? 'MENU PEMOHON' : 'LAYANAN PKL / MAGANG' ?></p>
+    <aside class="secretariat-sidebar" aria-label="<?= e($portalSidebarLabel) ?>">
+        <a class="brand home-brand secretariat-sidebar-brand" href="index.php?page=home">
+            <?php if ($hasSipendiLogo): ?>
+                <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
+            <?php else: ?>
+                <span class="brand-mark brand-mark-fallback" aria-hidden="true">S</span>
+            <?php endif; ?>
+            <span><strong>SIPENDI</strong><small>Sistem Informasi Pendidikan<br>Pengadilan Negeri Yogyakarta</small></span>
+        </a>
+        <p class="secretariat-sidebar-label"><?= e($portalSidebarLabel) ?></p>
         <?php foreach ($pemohonMenu as $menu): ?>
             <?php
+            [$menuPage, $menuAnchor] = array_pad(explode('#', $menu['page'], 2), 2, null);
             $isCurrent = $isPemohonPage
                 ? ($currentPemohonPage === 'dashboard'
-                    ? $menu['page'] === 'dashboard'
-                    : $menu['page'] === 'pkl')
-                : ($currentPemohonPage === 'pkl' && $menu['page'] === 'pkl');
-            $href = explode('#', $menu['page'], 2);
+                    ? $menuPage === 'dashboard'
+                    : ($menuPage === $currentPemohonPage && $menuAnchor === null))
+                : ($currentPemohonPage === $menuPage && $menuAnchor === null);
             ?>
-            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($href[0]) ?><?= isset($href[1]) ? '#' . e($href[1]) : '' ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="index.php?page=<?= e($menuPage) ?><?= $menuAnchor !== null ? '#' . e($menuAnchor) : '' ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
                 <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
             </a>
         <?php endforeach; ?>
-        <div class="secretariat-sidebar-note">
-            <span aria-hidden="true">✦</span>
-            <strong>Melayani dengan integritas</strong>
-            <small>Pengadilan Negeri Yogyakarta</small>
-        </div>
+        <p class="home-sidebar-motto">Pendidikan untuk peradilan yang lebih baik.</p>
     </aside>
     <main class="secretariat-content">
         <?php $notice = flash(); ?>
@@ -264,11 +346,25 @@ $bodyClass = $isKesekretariatanDashboard
         <?= $content ?>
     </main>
 </div>
+<footer class="home-footer secretariat-footer">
+    <div class="home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
+    <nav aria-label="Tautan informasi">
+        <a href="index.php?page=home#tentang">Tentang SIPENDI</a>
+        <a href="index.php?page=home#layanan">Layanan</a>
+        <a href="index.php?page=home#alur">Panduan</a>
+        <a href="index.php?page=cek-pengajuan">Cek Status</a>
+    </nav>
+    <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
+</footer>
 <?php elseif ($isHomePage): ?>
 <div class="home-layout">
     <aside class="home-sidebar">
         <a class="brand home-brand" href="index.php?page=home">
-            <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
+            <?php if ($hasSipendiLogo): ?>
+                <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
+            <?php else: ?>
+                <span class="brand-mark brand-mark-fallback" aria-hidden="true">S</span>
+            <?php endif; ?>
             <span><strong>SIPENDI</strong><small>Sistem Informasi Pendidikan<br>Pengadilan Negeri Yogyakarta</small></span>
         </a>
         <nav class="home-side-nav" aria-label="Layanan utama">
@@ -348,39 +444,69 @@ $bodyClass = $isKesekretariatanDashboard
     });
 </script>
 <?php else: ?>
-<header class="site-header">
-    <a class="brand" href="index.php?page=home">
-        <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
-        <span><strong>SIPENDI</strong><small>Pengadilan Negeri Yogyakarta</small></span>
-    </a>
-    <nav class="main-nav" aria-label="Navigasi utama">
-        <a href="index.php?page=home">Beranda</a>
-        <a href="index.php?page=pkl">PKL / Magang</a>
-        <a href="index.php?page=riset">Penelitian / Riset</a>
-        <a href="index.php?page=skripsi">Skripsi</a>
-        <a href="index.php?page=narasumber">Narasumber</a>
-    </nav>
-    <div class="account">
-        <?php if (Auth::user()): ?>
-            <a class="account-name" href="index.php?page=dashboard"><?= e(Auth::user()['nama']) ?></a>
-            <form method="post" action="index.php?page=logout">
-                <?= csrf_field() ?>
-                <button class="button button-small button-quiet" type="submit">Keluar</button>
-            </form>
-        <?php else: ?>
-            <a class="button button-small button-outline" href="index.php?page=cek-pengajuan">Cek Status</a>
-            <a class="button button-small" href="index.php?page=login">Masuk</a>
-        <?php endif; ?>
+<div class="home-layout">
+    <aside class="home-sidebar">
+        <a class="brand home-brand" href="index.php?page=home">
+            <?php if ($hasSipendiLogo): ?>
+                <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
+            <?php else: ?>
+                <span class="brand-mark brand-mark-fallback" aria-hidden="true">S</span>
+            <?php endif; ?>
+            <span><strong>SIPENDI</strong><small>Sistem Informasi Pendidikan<br>Pengadilan Negeri Yogyakarta</small></span>
+        </a>
+        <nav class="home-side-nav" aria-label="Layanan utama">
+            <a href="index.php?page=home"><span aria-hidden="true">⌂</span>Beranda</a>
+            <a href="index.php?page=pkl"><span aria-hidden="true">▤</span>PKL / Magang</a>
+            <a href="index.php?page=riset"><span aria-hidden="true">▧</span>Penelitian / Riset</a>
+            <a href="index.php?page=skripsi"><span aria-hidden="true">▧</span>Skripsi / Tugas Akhir</a>
+            <a href="index.php?page=narasumber"><span aria-hidden="true">♧</span>Narasumber</a>
+            <a href="index.php?page=home#alur"><span aria-hidden="true">☷</span>Panduan Pengajuan</a>
+            <a class="<?= $currentPortalPage === 'cek-pengajuan' ? 'is-active' : '' ?>" href="index.php?page=cek-pengajuan"><span aria-hidden="true">⌕</span>Cek Status</a>
+        </nav>
+        <p class="home-sidebar-motto">Pendidikan untuk peradilan yang lebih baik.</p>
+    </aside>
+    <div class="home-main-column">
+        <header class="home-topbar">
+            <nav class="home-top-nav" aria-label="Navigasi SIPENDI">
+                <a href="index.php?page=home">Beranda</a>
+                <a href="index.php?page=home#tentang">Tentang</a>
+                <a href="index.php?page=home#layanan">Informasi</a>
+                <a href="index.php?page=home#alur">Panduan</a>
+                <a href="index.php?page=home#kontak">Kontak</a>
+            </nav>
+            <time class="home-date" datetime="<?= e(date('Y-m-d')) ?>"><span aria-hidden="true">▦</span><?= e(date('d/m/Y')) ?></time>
+            <?php if (Auth::user()): ?>
+                <a class="home-login" href="index.php?page=dashboard"><span aria-hidden="true">♙</span><?= e(Auth::user()['nama']) ?></a>
+                <form class="home-logout-form" method="post" action="index.php?page=logout">
+                    <?= csrf_field() ?>
+                    <button class="button button-small button-quiet" type="submit">Keluar</button>
+                </form>
+            <?php else: ?>
+                <a class="home-login home-login-secondary" href="index.php?page=cek-pengajuan">Cek Status</a>
+                <a class="home-login" href="index.php?page=login"><span aria-hidden="true">♙</span>Masuk</a>
+            <?php endif; ?>
+        </header>
+        <main class="home-content">
+            <div class="container">
+                <?php $notice = flash(); ?>
+                <?php if ($notice): ?>
+                    <div class="notice <?= e($notice['type']) ?>" role="status"><?= e($notice['msg']) ?></div>
+                <?php endif; ?>
+                <?= $content ?>
+            </div>
+        </main>
+        <footer class="home-footer" id="kontak">
+            <div class="home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
+            <nav aria-label="Tautan informasi">
+                <a href="index.php?page=home#tentang">Tentang SIPENDI</a>
+                <a href="index.php?page=home#layanan">Layanan</a>
+                <a href="index.php?page=home#alur">Panduan</a>
+                <a href="index.php?page=cek-pengajuan">Cek Status</a>
+            </nav>
+            <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
+        </footer>
     </div>
-</header>
-<main class="container">
-    <?php $notice = flash(); ?>
-    <?php if ($notice): ?>
-        <div class="notice <?= e($notice['type']) ?>" role="status"><?= e($notice['msg']) ?></div>
-    <?php endif; ?>
-    <?= $content ?>
-</main>
-<footer class="site-footer">SIPENDI · Pengadilan Negeri Yogyakarta</footer>
+</div>
 <?php endif; ?>
 </body>
 </html>

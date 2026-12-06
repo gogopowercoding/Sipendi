@@ -18,7 +18,12 @@ final class PengajuanService
         'berjalan'            => ['selesai', 'dibatalkan'],
     ];
 
-    private const PREFIX = ['pkl_magang' => 'PKL', 'skripsi_ta' => 'SKR', 'narasumber' => 'NSR'];
+    private const PREFIX = [
+        'pkl_magang' => 'PKL',
+        'penelitian_riset' => 'RST',
+        'skripsi_ta' => 'SKR',
+        'narasumber' => 'NSR',
+    ];
     private const KODE_AKSES_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     // ------------------------------------------------------------------
@@ -593,6 +598,8 @@ final class PengajuanService
         match ($jenis) {
             'pkl_magang' => Database::run('INSERT INTO pengajuan_pkl (pengajuan_id, jenjang, unit_diminta_id) VALUES (?,?,?)',
                 [$id, $d['jenjang'] ?? 's1', $d['unit_diminta_id'] ?? null]),
+            'penelitian_riset' => Database::run('INSERT INTO pengajuan_riset (pengajuan_id, bidang_penelitian, jenjang, rumusan_masalah, metode_penelitian) VALUES (?,?,?,?,?)',
+                [$id, $d['bidang_penelitian'] ?? null, $d['jenjang'] ?? 's1', $d['rumusan_masalah'] ?? null, $d['metode_penelitian'] ?? null]),
             'skripsi_ta' => Database::run('INSERT INTO pengajuan_skripsi (pengajuan_id, bidang_id, jenjang, rumusan_masalah, metode_penelitian, dosen_pembimbing, hakim_diminta_id) VALUES (?,?,?,?,?,?,?)',
                 [$id, $d['bidang_id'] ?? null, $d['jenjang'] ?? 's1', $d['rumusan_masalah'] ?? null, $d['metode_penelitian'] ?? null, $d['dosen_pembimbing'] ?? null, $d['hakim_diminta_id'] ?? null]),
             'narasumber' => Database::run('INSERT INTO pengajuan_narasumber (pengajuan_id, nama_acara, tema, waktu_mulai, waktu_selesai, lokasi, perkiraan_audiens, hakim_diminta_id) VALUES (?,?,?,?,?,?,?,?)',

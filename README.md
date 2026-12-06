@@ -12,7 +12,7 @@ Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Layanan PKL/
 6. Buka `http://localhost/sipendi/`.
 7. Opsional: untuk data awal, buat hash dengan `php -r "echo password_hash('kata-sandi-demo', PASSWORD_DEFAULT);"`; ganti placeholder `__PASSWORD_HASH__` di `seed.sql`, lalu impor file tersebut. Seed hanya untuk database kosong/lokal. Role yang tersedia: `pemohon`, `hukum`, `kesekretariatan`, dan `hakim`.
 
-Untuk database lama yang sudah berisi data, jangan impor ulang `schema.sql`; jalankan migrasi yang belum diterapkan berurutan: `migrations/20261202_pengajuan_tamu.sql`, `migration_20261202_penempatan_per_peserta.sql`, lalu `migrations/20261203_surat_balasan.sql`.
+Untuk database lama yang sudah berisi data, jangan impor ulang `schema.sql`; jalankan migrasi yang belum diterapkan berurutan: `migrations/20261202_pengajuan_tamu.sql`, `migration_20261202_penempatan_per_peserta.sql`, `migrations/20261203_surat_balasan.sql`, lalu `migrations/20261206_pengajuan_riset.sql`.
 
 PHP harus mengaktifkan ekstensi `pdo_mysql` dan `fileinfo`. Folder `storage/uploads` menyimpan dokumen, sedangkan aset kop/tanda tangan/stempel resmi opsional disimpan di `storage/official-assets` dan diatur melalui `.env`. Tanpa aset pejabat yang disahkan, PDF dibuat dengan placeholder tanda tangan/stempel.
 
@@ -42,7 +42,7 @@ schema.sql                 # Skema MySQL
 ## Skema dan alur
 
 - `roles`, `users`, `profil_pemohon`: akun, empat role, dan data diri pemohon.
-- `pengajuan` dan tabel detail `pengajuan_pkl`, `pengajuan_skripsi`, `pengajuan_narasumber`: pengajuan tiap layanan.
+- `pengajuan` dan tabel detail `pengajuan_pkl`, `pengajuan_riset`, `pengajuan_skripsi`, `pengajuan_narasumber`: pengajuan tiap layanan.
 - `pengajuan_pemohon_tamu`: data pemohon tanpa akun dan hash kode akses sampai akun diklaim.
 - `pengajuan_dokumen`: metadata surat pengantar dan dokumen pendukung.
 - `surat_balasan`: nomor dan status penerbitan surat balasan PKL/Magang; PDF tersimpan sebagai dokumen privat.
@@ -69,6 +69,8 @@ Saat Kesekretariatan menetapkan penempatan PKL/Magang, SIPENDI membuat PDF surat
 - `index.php?page=buat-akun-pemohon` — Buat akun setelah pengajuan disetujui
 - `index.php?page=dashboard` — Dashboard sesuai role akun
 
+Halaman layanan Penelitian/Riset, Skripsi/Tugas Akhir, dan Narasumber menyediakan ringkasan kegiatan, persyaratan, alur, FAQ, serta formulir pengajuan. Pengunjung dapat mengajukan tanpa login dengan mengisi data diri dan mengunggah surat permohonan; nomor pengajuan dan kode akses rahasia diberikan satu kali untuk pemantauan status. Skripsi/Riset juga meminta proposal atau ringkasan penelitian. Migrasi `20261206_pengajuan_riset.sql` menambahkan jenis dan tabel detail pengajuan Penelitian/Riset.
+
 Halaman PKL/Magang menghubungkan menu informasi, kuota bulanan, kalender jadwal penempatan, persyaratan, formulir, alur proses, peserta aktif, panduan, dan FAQ. Pemohon dapat mengajukan tanpa login dengan mengisi data diri; nomor pengajuan dan kode akses rahasia diberikan satu kali. Setelah disetujui Bagian Hukum, pemohon dapat membuat akun menggunakan nomor dan kode tersebut. Kalender menandai rentang penempatan aktif; kapasitas kuota tetap dihitung per unit per bulan. Pengajuan yang menunggu belum memakai kuota, sedangkan penempatan yang sudah ditetapkan memakai kapasitasnya.
 
-`index.php` sengaja tetap di root sebagai entry point publik Apache/XAMPP; file tersebut hanya memanggil bootstrap dan router. Komponen aplikasi berada di dalam `app/`. Folder controller dan view role memisahkan area akses, sementara pengecekan role dilakukan pada tiap controller. Layanan pengajuan dan transisi status tersedia di `app/Services/PengajuanService.php`; pengajuan tamu dan klaim akun tersedia untuk PKL/Magang.
+`index.php` sengaja tetap di root sebagai entry point publik Apache/XAMPP; file tersebut hanya memanggil bootstrap dan router. Komponen aplikasi berada di dalam `app/`. Folder controller dan view role memisahkan area akses, sementara pengecekan role dilakukan pada tiap controller. Layanan pengajuan dan transisi status tersedia di `app/Services/PengajuanService.php`; pengajuan tamu dan klaim akun tersedia untuk PKL/Magang, Penelitian/Riset, Skripsi/Tugas Akhir, dan Narasumber.

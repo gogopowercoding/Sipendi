@@ -31,26 +31,37 @@ final class AuthController
 
     public function cekPengajuan(): void
     {
-        $error = null;
-        $form = $_POST;
-        $pengajuan = null;
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
+            $nomorPengajuan = trim((string) ($_POST['nomor_pengajuan'] ?? ''));
+            $kodeAkses = trim((string) ($_POST['kode_akses'] ?? ''));
+            $state = [
+                'error' => null,
+                'form' => ['nomor_pengajuan' => $nomorPengajuan],
+                'pengajuan' => null,
+            ];
             try {
-                $pengajuan = PengajuanService::cekStatusTamu(
-                    trim((string) ($_POST['nomor_pengajuan'] ?? '')),
-                    trim((string) ($_POST['kode_akses'] ?? ''))
-                );
+                $state['pengajuan'] = PengajuanService::cekStatusTamu($nomorPengajuan, $kodeAkses);
+                $state['form']['kode_akses'] = $kodeAkses;
             } catch (DomainException $e) {
-                $error = $e->getMessage();
+                $state['error'] = $e->getMessage();
             }
+
+            $_SESSION['_cek_pengajuan_result'] = $state;
+            redirect('cek-pengajuan');
+        }
+
+        $state = $_SESSION['_cek_pengajuan_result'] ?? [];
+        unset($_SESSION['_cek_pengajuan_result']);
+        if (!is_array($state)) {
+            $state = [];
         }
 
         View::render('auth/cek-pengajuan', [
             'title' => 'Cek Status Pengajuan',
-            'error' => $error,
-            'form' => $form,
-            'pengajuan' => $pengajuan,
+            'error' => $state['error'] ?? null,
+            'form' => $state['form'] ?? [],
+            'pengajuan' => $state['pengajuan'] ?? null,
         ]);
     }
 
