@@ -8,6 +8,9 @@ $bulanIndonesia = [
 ];
 $bulanLabel = strtr($bulanLabel, $bulanIndonesia);
 $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
+$statusUrl = $isPemohon
+    ? 'index.php?page=pkl&view=status'
+    : 'index.php?page=cek-pengajuan&service=pkl';
 ?>
 <div class="pkl-page">
     <nav class="pkl-menu" aria-label="Menu PKL / Magang">
@@ -15,7 +18,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <a href="index.php?page=pkl">PKL / Magang</a>
         <a href="index.php?page=pkl&amp;view=kuota">Kuota &amp; Penempatan</a>
         <a href="index.php?page=pkl&amp;view=formulir">Formulir Pengajuan</a>
-        <a href="index.php?page=cek-pengajuan&amp;service=pkl">Cek Status</a>
+        <a href="<?= e($statusUrl) ?>">Cek Status</a>
     </nav>
 
     <section class="pkl-hero" id="beranda">
@@ -32,7 +35,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
                 <?php if ($activePage === 'kuota'): ?>
                     <a class="pkl-text-link" href="index.php?page=pkl&amp;view=formulir">Ajukan Permohonan</a>
                 <?php elseif ($activePage === 'formulir'): ?>
-                    <a class="pkl-text-link" href="index.php?page=cek-pengajuan&amp;service=pkl">Cek status pengajuan</a>
+                    <a class="pkl-text-link" href="<?= e($statusUrl) ?>">Cek status pengajuan</a>
                 <?php endif; ?>
             <?php endif; ?>
         </div>
@@ -401,7 +404,7 @@ $jenjangTerpilih = (string) ($form['jenjang'] ?? 's1');
         <section class="pkl-section" id="status-pengajuan">
             <div class="pkl-section-heading"><div><p class="eyebrow">Tanpa login</p><h2>Cek Status Pengajuan</h2></div></div>
             <div class="pkl-callout"><strong>Sudah mengirim permohonan?</strong><p>Gunakan nomor pengajuan dan kode akses rahasia untuk melihat status terbaru.</p>
-                <a class="button" href="index.php?page=cek-pengajuan&amp;service=pkl">Cek Status</a>
+                <a class="button" href="<?= e($statusUrl) ?>">Cek Status</a>
             </div>
         </section>
     <?php endif; ?>

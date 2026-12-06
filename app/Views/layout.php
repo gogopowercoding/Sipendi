@@ -286,7 +286,6 @@ $bodyClass = $isKesekretariatanDashboard
             ['page' => 'narasumber', 'label' => 'Narasumber', 'icon' => '♧'],
             ['page' => 'narasumber', 'view' => 'formulir', 'label' => 'Formulir Pengajuan Narasumber', 'icon' => '＋'],
             ['page' => 'narasumber', 'view' => 'status', 'label' => 'Status Pengajuan Narasumber', 'icon' => '◷'],
-            ['page' => 'cek-pengajuan', 'service' => 'pkl', 'label' => 'Cek Status', 'icon' => '◷'],
         ]
         : ($isPublicPklPage ? [
             ['page' => 'home', 'label' => 'Beranda', 'icon' => '⌂'],

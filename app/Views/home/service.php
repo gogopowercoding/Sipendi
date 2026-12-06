@@ -1,9 +1,12 @@
 <div class="pkl-page service-dashboard">
+    <?php $statusUrl = $isPemohon
+        ? 'index.php?page=' . $serviceType . '&view=status'
+        : 'index.php?page=cek-pengajuan&service=' . $serviceType; ?>
     <nav class="pkl-menu" aria-label="Menu <?= e($title) ?>">
         <a href="index.php?page=home">Beranda</a>
         <a href="index.php?page=<?= e($serviceType) ?>">Informasi Layanan</a>
         <a href="index.php?page=<?= e($serviceType) ?>&amp;view=formulir">Formulir Pengajuan</a>
-        <a href="index.php?page=cek-pengajuan&amp;service=<?= e($serviceType) ?>">Cek Status</a>
+        <a href="<?= e($statusUrl) ?>">Cek Status</a>
     </nav>
 
     <section class="pkl-hero" id="beranda">
@@ -18,7 +21,7 @@
             <?php else: ?>
                 <a class="button button-gold" href="index.php?page=<?= e($serviceType) ?>">Informasi layanan</a>
                 <?php if ($activePage === 'formulir'): ?>
-                    <a class="pkl-text-link" href="index.php?page=cek-pengajuan&amp;service=<?= e($serviceType) ?>">Cek status pengajuan</a>
+                    <a class="pkl-text-link" href="<?= e($statusUrl) ?>">Cek status pengajuan</a>
                 <?php endif; ?>
             <?php endif; ?>
         </div>

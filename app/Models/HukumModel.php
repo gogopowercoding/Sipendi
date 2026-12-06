@@ -12,8 +12,10 @@ final class HukumModel
                  WHERE status IN ('menunggu_verifikasi', 'dalam_proses')) AS verifikasi_menunggu,
                 (SELECT COUNT(*) FROM pengajuan
                  WHERE status IN ('disetujui', 'ditempatkan', 'berjalan')) AS kegiatan_aktif,
-                (SELECT COUNT(*) FROM penugasan_hakim
-                 WHERE status = 'menunggu_konfirmasi') AS penunjukan_menunggu,
+                (SELECT COUNT(*) FROM penugasan_hakim ph
+                 JOIN pengajuan pj ON pj.id = ph.pengajuan_id
+                 WHERE ph.status = 'menunggu_konfirmasi'
+                   AND pj.status NOT IN ('ditolak', 'dibatalkan')) AS penunjukan_menunggu,
                 (SELECT COUNT(*) FROM hakim WHERE aktif = 1) AS hakim_aktif"
         );
 
@@ -42,6 +44,7 @@ final class HukumModel
                         FROM penugasan_hakim ph
                         JOIN hakim h ON h.id = ph.hakim_id
                         WHERE ph.pengajuan_id = pj.id
+                          AND ph.status NOT IN ('ditolak', 'dibatalkan')
                     ), 'Belum ditunjuk') AS hakim_ditunjuk
              FROM pengajuan pj
              WHERE pj.status IN ('disetujui', 'ditempatkan', 'berjalan', 'selesai')
@@ -57,16 +60,54 @@ final class HukumModel
                     pj.tgl_mulai, pj.tgl_selesai, pj.status,
                     COALESCE((
                         SELECT GROUP_CONCAT(
-                            DISTINCT CONCAT(h.nama_lengkap, ' (', ph.peran, ')')
+                            DISTINCT CONCAT(h.nama_lengkap, ' (', ph.peran, ' · ', ph.status, ')')
                             ORDER BY h.nama_lengkap SEPARATOR ', '
                         )
                         FROM penugasan_hakim ph
                         JOIN hakim h ON h.id = ph.hakim_id
                         WHERE ph.pengajuan_id = pj.id
-                    ), 'Belum ada hakim ditunjuk') AS hakim_ditunjuk
+                    ), 'Belum ada hakim ditunjuk') AS hakim_ditunjuk,
+                    EXISTS(
+                        SELECT 1
+                        FROM penugasan_hakim ph
+                        WHERE ph.pengajuan_id = pj.id
+                          AND ph.status = 'dikonfirmasi'
+                          AND ph.peran <> 'informasi'
+                    ) AS ada_hakim_dikonfirmasi
              FROM pengajuan pj
-             WHERE pj.status IN ('disetujui', 'ditempatkan')
+             WHERE pj.jenis <> 'pkl_magang'
+               AND pj.status IN ('disetujui', 'ditempatkan')
              ORDER BY pj.diajukan_at, pj.id"
+        );
+    }
+
+    public static function hakimTerkonfirmasiUntukPengajuan(int $pengajuanId): bool
+    {
+        return Database::one(
+            "SELECT ph.id
+             FROM penugasan_hakim ph
+             JOIN pengajuan pj ON pj.id = ph.pengajuan_id
+             WHERE ph.pengajuan_id = ? AND ph.status = 'dikonfirmasi'
+               AND ph.peran <> 'informasi'
+               AND pj.status IN ('ditempatkan', 'berjalan')
+             LIMIT 1",
+            [$pengajuanId]
+        ) !== null;
+    }
+
+    /** @return array<int,array{user_id:int}> */
+    public static function akunHakimTerkonfirmasi(int $pengajuanId): array
+    {
+        return Database::all(
+            "SELECT DISTINCT h.user_id
+             FROM penugasan_hakim ph
+             JOIN hakim h ON h.id = ph.hakim_id
+             JOIN pengajuan pj ON pj.id = ph.pengajuan_id
+             WHERE ph.pengajuan_id = ? AND ph.status = 'dikonfirmasi'
+               AND ph.peran <> 'informasi'
+               AND h.user_id IS NOT NULL
+               AND pj.status IN ('ditempatkan', 'berjalan')",
+            [$pengajuanId]
         );
     }
 
@@ -114,9 +155,10 @@ final class HukumModel
              ) pn ON pn.pengajuan_id = pj.id
              LEFT JOIN (
                  SELECT ph.pengajuan_id,
-                        GROUP_CONCAT(DISTINCT h.nama_lengkap ORDER BY h.nama_lengkap SEPARATOR ', ') AS hakim_ditunjuk
+                       GROUP_CONCAT(DISTINCT h.nama_lengkap ORDER BY h.nama_lengkap SEPARATOR ', ') AS hakim_ditunjuk
                  FROM penugasan_hakim ph
                  JOIN hakim h ON h.id = ph.hakim_id
+                 WHERE ph.status NOT IN ('ditolak', 'dibatalkan')
                  GROUP BY ph.pengajuan_id
              ) ph ON ph.pengajuan_id = pj.id
              WHERE pj.status IN ('disetujui', 'ditempatkan', 'berjalan')
@@ -165,45 +207,118 @@ final class HukumModel
         ];
     }
 
-    /** @return array<int,array<string,string>> */
+    /** @return array<int,array<string,mixed>> */
     public static function dataPelatihanHakim(): array
     {
-        // TODO: sambungkan setelah tabel ditambahkan
-        return [
-            [
-                'nama_hakim' => 'Hakim Contoh 1',
-                'nama_pelatihan' => 'Pelatihan Mediasi Dasar (Dummy)',
-                'penyelenggara' => 'Data contoh',
-                'tanggal' => '2026-08-12',
-                'status' => 'Contoh data',
-            ],
-            [
-                'nama_hakim' => 'Hakim Contoh 2',
-                'nama_pelatihan' => 'Pembaruan Hukum Acara (Dummy)',
-                'penyelenggara' => 'Data contoh',
-                'tanggal' => '2026-10-03',
-                'status' => 'Contoh data',
-            ],
-        ];
+        return Database::all(
+            'SELECT p.id, p.hakim_id, p.nama_pelatihan, p.penyelenggara, p.tanggal, p.status,
+                    h.nama_lengkap AS nama_hakim, h.aktif AS hakim_aktif
+             FROM hukum_pelatihan_hakim p
+             JOIN hakim h ON h.id = p.hakim_id
+             ORDER BY p.tanggal DESC, p.id DESC'
+        );
     }
 
-    /** @return array<int,array<string,string>> */
+    public static function tambahPelatihanHakim(
+        int $hakimId,
+        string $namaPelatihan,
+        string $penyelenggara,
+        string $tanggal,
+        string $status,
+        int $createdBy
+    ): int {
+        return Database::insert(
+            'INSERT INTO hukum_pelatihan_hakim
+                (hakim_id, nama_pelatihan, penyelenggara, tanggal, status, created_by)
+             VALUES (?, ?, ?, ?, ?, ?)',
+            [$hakimId, $namaPelatihan, $penyelenggara, $tanggal, $status, $createdBy]
+        );
+    }
+
+    public static function perbaruiPelatihanHakim(
+        int $id,
+        int $hakimId,
+        string $namaPelatihan,
+        string $penyelenggara,
+        string $tanggal,
+        string $status
+    ): void {
+        $updated = Database::run(
+            'UPDATE hukum_pelatihan_hakim
+             SET hakim_id = ?, nama_pelatihan = ?, penyelenggara = ?, tanggal = ?, status = ?
+             WHERE id = ?',
+            [$hakimId, $namaPelatihan, $penyelenggara, $tanggal, $status, $id]
+        );
+        if ($updated === 0 && !Database::one('SELECT id FROM hukum_pelatihan_hakim WHERE id = ?', [$id])) {
+            throw new DomainException('Data pelatihan tidak ditemukan.');
+        }
+    }
+
+    public static function hakimPelatihanId(int $id): ?int
+    {
+        $row = Database::one(
+            'SELECT hakim_id FROM hukum_pelatihan_hakim WHERE id = ?',
+            [$id]
+        );
+        return $row ? (int) $row['hakim_id'] : null;
+    }
+
+    public static function hapusPelatihanHakim(int $id): void
+    {
+        if (Database::run('DELETE FROM hukum_pelatihan_hakim WHERE id = ?', [$id]) !== 1) {
+            throw new DomainException('Data pelatihan tidak ditemukan.');
+        }
+    }
+
+    /** @return array<int,array<string,mixed>> */
     public static function dokumentasi(): array
     {
-        // TODO: sambungkan setelah tabel ditambahkan
-        return [
+        return Database::all(
+            'SELECT id, judul, kategori, tanggal, keterangan, nama_asli, path, mime, ukuran_byte, created_at
+             FROM hukum_dokumentasi
+             ORDER BY tanggal DESC, id DESC'
+        );
+    }
+
+    /**
+     * @param array{judul:string,kategori:string,tanggal:string,keterangan:?string,nama_asli:string,path:string,mime:string,ukuran_byte:int,created_by:int} $dokumentasi
+     */
+    public static function tambahDokumentasi(array $dokumentasi): int
+    {
+        return Database::insert(
+            'INSERT INTO hukum_dokumentasi
+                (judul, kategori, tanggal, keterangan, nama_asli, path, mime, ukuran_byte, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
-                'judul' => 'Dokumentasi kegiatan pembinaan (Dummy)',
-                'kategori' => 'Pembinaan',
-                'tanggal' => '2026-09-18',
-                'keterangan' => 'Entri contoh sementara; belum terhubung ke berkas dokumentasi.',
-            ],
-            [
-                'judul' => 'Dokumentasi diskusi hukum (Dummy)',
-                'kategori' => 'Diskusi',
-                'tanggal' => '2026-11-06',
-                'keterangan' => 'Entri contoh sementara; belum terhubung ke berkas dokumentasi.',
-            ],
-        ];
+                $dokumentasi['judul'],
+                $dokumentasi['kategori'],
+                $dokumentasi['tanggal'],
+                $dokumentasi['keterangan'],
+                $dokumentasi['nama_asli'],
+                $dokumentasi['path'],
+                $dokumentasi['mime'],
+                $dokumentasi['ukuran_byte'],
+                $dokumentasi['created_by'],
+            ]
+        );
+    }
+
+    public static function dokumentasiById(int $id): ?array
+    {
+        return Database::one(
+            'SELECT id, nama_asli, path, mime, ukuran_byte
+             FROM hukum_dokumentasi
+             WHERE id = ?',
+            [$id]
+        );
+    }
+
+    public static function hapusDokumentasi(int $id): ?array
+    {
+        $dokumentasi = self::dokumentasiById($id);
+        if (!$dokumentasi || Database::run('DELETE FROM hukum_dokumentasi WHERE id = ?', [$id]) !== 1) {
+            return null;
+        }
+        return $dokumentasi;
     }
 }

@@ -127,7 +127,8 @@ $viewDescriptions = [
                         <label>Catatan penempatan
                             <textarea name="catatan" rows="2" maxlength="2000" placeholder="Opsional"></textarea>
                         </label>
-                        <button class="secretariat-button ops-submit" type="submit">Tetapkan penempatan &amp; buat surat dummy</button>
+                        <input type="hidden" name="aksi" value="tempatkan">
+                        <button class="secretariat-button ops-submit" type="submit">Tetapkan penempatan &amp; terbitkan surat balasan PDF</button>
                     </form>
                 </article>
             <?php endforeach; ?>
@@ -151,6 +152,13 @@ $viewDescriptions = [
                         <div><strong><?= e($item['judul']) ?></strong>
                             <?php if ($item['pesan']): ?><p><?= e($item['pesan']) ?></p><?php endif; ?>
                             <small><?= e(tgl($item['created_at'])) ?></small>
+                            <?php if ($item['dibaca_at'] === null): ?>
+                                <form method="post" action="index.php?page=notifikasi-baca">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="notification_id" value="<?= (int) $item['id'] ?>">
+                                    <button class="button button-small button-outline" type="submit">Tandai sudah dibaca</button>
+                                </form>
+                            <?php endif; ?>
                         </div>
                     </li>
                 <?php endforeach; ?>
@@ -172,7 +180,24 @@ $viewDescriptions = [
                 <?php foreach ($jadwalPenempatan as $item): ?>
                     <article class="secretariat-schedule-item">
                         <div class="secretariat-date-chip"><strong><?= e(date('d', strtotime($item['tgl_mulai']))) ?></strong><small><?= e(date('M', strtotime($item['tgl_mulai']))) ?></small></div>
-                        <div><strong><?= e($item['judul']) ?></strong><p><?= e($item['nama_pemohon']) ?> · <?= e($item['instansi_asal']) ?></p><small><?= e($item['nama_unit']) ?> · <?= e(tgl($item['tgl_mulai'])) ?> – <?= e(tgl($item['tgl_selesai'])) ?></small></div>
+                        <div>
+                            <strong><?= e($item['judul']) ?></strong>
+                            <p><?= e($item['nama_pemohon']) ?> · <?= e($item['instansi_asal']) ?></p>
+                            <small><?= e($item['nama_unit']) ?> · <?= e(tgl($item['tgl_mulai'])) ?> – <?= e(tgl($item['tgl_selesai'])) ?></small>
+                            <small>Status: <?= e(STATUS_LABEL[$item['status']] ?? $item['status']) ?></small>
+                            <form method="post" action="index.php?page=dashboard&amp;view=jadwal">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="aksi" value="ubah_status">
+                                <input type="hidden" name="pengajuan_id" value="<?= (int) $item['pengajuan_id'] ?>">
+                                <?php if ($item['status'] === 'ditempatkan'): ?>
+                                    <input type="hidden" name="status" value="berjalan">
+                                    <button class="button button-small" type="submit">Tandai berjalan</button>
+                                <?php else: ?>
+                                    <input type="hidden" name="status" value="selesai">
+                                    <button class="button button-small button-outline" type="submit">Tandai selesai</button>
+                                <?php endif; ?>
+                            </form>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             </div>
@@ -210,7 +235,7 @@ $viewDescriptions = [
                     <tbody>
                     <?php foreach ($dokumenTerbaru as $item): ?>
                         <tr>
-                            <td><strong><?= e($item['nama_asli']) ?></strong><small><?= e($item['nomor_pengajuan']) ?></small></td>
+                            <td><a href="index.php?page=dokumen&amp;id=<?= (int) $item['id'] ?>"><strong><?= e($item['nama_asli']) ?></strong></a><small><?= e($item['nomor_pengajuan']) ?></small></td>
                             <td><?= e(str_replace('_', ' ', ucfirst($item['jenis']))) ?></td>
                             <td><?= e(tgl($item['created_at'])) ?></td>
                         </tr>

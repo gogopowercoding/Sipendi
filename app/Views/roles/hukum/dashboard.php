@@ -57,3 +57,33 @@
         <span class="secretariat-stat-copy"><small>Hakim aktif</small><strong><?= number_format($ringkasan['hakim_aktif']) ?></strong><span>Terdaftar di SIPENDI</span></span>
     </article>
 </section>
+
+<section class="section secretariat-panel" id="notifikasi">
+    <div class="secretariat-panel-heading">
+        <div><p class="secretariat-eyebrow">Pembaruan pengajuan</p><h2>Notifikasi Terbaru</h2></div>
+        <span class="secretariat-count"><?= number_format(count($notifikasi)) ?> notifikasi</span>
+    </div>
+    <?php if (!$notifikasi): ?>
+        <p class="secretariat-empty">Belum ada notifikasi untuk akun Anda.</p>
+    <?php else: ?>
+        <ul class="secretariat-notification-list">
+            <?php foreach ($notifikasi as $item): ?>
+                <li class="<?= $item['dibaca_at'] === null ? 'is-unread' : '' ?>">
+                    <span class="secretariat-notification-icon" aria-hidden="true"><?= $item['dibaca_at'] === null ? '•' : '✓' ?></span>
+                    <div>
+                        <strong><?= e($item['judul']) ?></strong>
+                        <?php if ($item['pesan']): ?><p><?= e($item['pesan']) ?></p><?php endif; ?>
+                        <small><?= e(tgl($item['created_at'])) ?></small>
+                        <?php if ($item['dibaca_at'] === null): ?>
+                            <form method="post" action="index.php?page=notifikasi-baca">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="notification_id" value="<?= (int) $item['id'] ?>">
+                                <button class="button button-small button-outline" type="submit">Tandai sudah dibaca</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>

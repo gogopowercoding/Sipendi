@@ -173,12 +173,35 @@ final class PklController
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         $dokumen = $id !== false && $id > 0 ? PklModel::dokumen($id) : null;
         $user = Auth::user();
+        $hakimMemilikiDokumen = false;
+        if (
+            $dokumen
+            && $user['role'] === 'hakim'
+            && in_array($dokumen['jenis'], ['proposal', 'surat_tugas'], true)
+        ) {
+            $hakimId = Auth::hakimId();
+            $hakimMemilikiDokumen = $hakimId !== null && Database::one(
+                "SELECT ph.id
+                 FROM penugasan_hakim ph
+                 JOIN pengajuan pj ON pj.id = ph.pengajuan_id
+                 WHERE ph.pengajuan_id = ? AND ph.hakim_id = ?
+                   AND ph.status NOT IN ('ditolak', 'dibatalkan')
+                   AND (d.jenis <> 'surat_tugas' OR ph.peran <> 'informasi')
+                   AND pj.status NOT IN ('ditolak', 'dibatalkan')
+                 LIMIT 1",
+                [(int) $dokumen['pengajuan_id'], $hakimId]
+            ) !== null;
+        }
         if (
             !$dokumen
             || ($dokumen['jenis'] === 'surat_balasan'
                 && !in_array($dokumen['status'], ['ditempatkan', 'berjalan', 'selesai'], true))
-            || (!in_array($user['role'], ['hukum', 'kesekretariatan'], true)
-                && ($user['role'] !== 'pemohon' || (int) $user['id'] !== (int) $dokumen['pemohon_id']))
+            || ($user['role'] === 'kesekretariatan' && $dokumen['jenis'] !== 'pkl_magang')
+            || (
+                !in_array($user['role'], ['hukum', 'kesekretariatan'], true)
+                && ($user['role'] !== 'pemohon' || (int) $user['id'] !== (int) $dokumen['pemohon_id'])
+                && !$hakimMemilikiDokumen
+            )
         ) {
             http_response_code(404);
             exit('Dokumen tidak ditemukan.');
@@ -195,7 +218,11 @@ final class PklController
         header('Content-Type: ' . $dokumen['mime']);
         header('Content-Disposition: inline; filename="' . rawurlencode((string) $dokumen['nama_asli']) . '"');
         header('Content-Length: ' . (string) filesize($path));
-        readfile($path);
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store');
+        if (readfile($path) === false) {
+            throw new RuntimeException('Dokumen pengajuan gagal dibaca.');
+        }
     }
 
     private function validatedPemohonTamu(): array

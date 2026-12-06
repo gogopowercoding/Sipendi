@@ -33,9 +33,22 @@ unset($hukumHeroDescription);
                     <?php endforeach; ?>
                 <?php endif; ?>
             </div>
+            <?php if ($item['ada_hakim_dikonfirmasi']): ?>
+                <form class="ops-form" method="post" enctype="multipart/form-data" action="index.php?page=hukum-penunjukkan-hakim">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="aksi" value="unggah_surat_tugas">
+                    <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
+                    <label>Unggah surat tugas untuk Hakim yang menerima penugasan
+                        <input type="file" name="surat_tugas" accept=".pdf,application/pdf" required>
+                        <small>PDF, maksimal 5 MB.</small>
+                    </label>
+                    <button class="button button-small" type="submit">Unggah surat tugas</button>
+                </form>
+            <?php endif; ?>
             <?php if ($hakim): ?>
                 <form class="ops-form" method="post" action="index.php?page=hukum-penunjukkan-hakim">
                     <?= csrf_field() ?>
+                    <input type="hidden" name="aksi" value="tunjuk_hakim">
                     <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
                     <label>Hakim
                         <select name="hakim_id" required>
@@ -51,7 +64,6 @@ unset($hukumHeroDescription);
                             <option value="pembimbing">Pembimbing</option>
                             <option value="narasumber">Narasumber</option>
                             <option value="pemateri">Pemateri</option>
-                            <option value="pendamping_pkl">Pendamping PKL</option>
                         </select>
                     </label>
                     <button class="button" type="submit">Simpan penunjukkan</button>

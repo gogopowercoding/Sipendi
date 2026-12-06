@@ -20,11 +20,26 @@ final class KesekretariatanController
         ];
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
-            $id = filter_var($_POST['pengajuan_id'] ?? null, FILTER_VALIDATE_INT);
-            $pesertaUnit = $_POST['peserta_unit'] ?? null;
-            $catatan = trim((string) ($_POST['catatan'] ?? ''));
             try {
-                if ($id === false || $id < 1 || !is_array($pesertaUnit)) {
+                $aksi = (string) ($_POST['aksi'] ?? '');
+                $id = filter_var($_POST['pengajuan_id'] ?? null, FILTER_VALIDATE_INT);
+                if ($id === false || $id < 1) {
+                    throw new DomainException('Pengajuan tidak valid.');
+                }
+
+                if ($aksi === 'ubah_status') {
+                    $status = (string) ($_POST['status'] ?? '');
+                    PengajuanService::perbaruiStatusKegiatan($id, Auth::id(), 'kesekretariatan', $status);
+                    flash('Status kegiatan PKL/Magang berhasil diperbarui.');
+                    redirect('dashboard', ['view' => 'jadwal']);
+                }
+                if ($aksi !== 'tempatkan') {
+                    throw new DomainException('Aksi pengajuan tidak valid.');
+                }
+
+                $pesertaUnit = $_POST['peserta_unit'] ?? null;
+                $catatan = trim((string) ($_POST['catatan'] ?? ''));
+                if (!is_array($pesertaUnit)) {
                     throw new DomainException('Data penempatan tidak valid.');
                 }
                 $dokumenId = PengajuanService::tempatkan(
@@ -38,10 +53,15 @@ final class KesekretariatanController
             } catch (DomainException | InvalidArgumentException $e) {
                 flash($e->getMessage(), 'error');
             } catch (RuntimeException $e) {
-                error_log('Gagal menetapkan penempatan atau menerbitkan surat balasan: ' . $e->getMessage());
-                flash('Penempatan gagal diproses karena surat balasan PDF tidak berhasil diterbitkan. Silakan coba kembali atau hubungi administrator.', 'error');
+                if ($aksi === 'ubah_status') {
+                    error_log('Gagal memperbarui status kegiatan PKL/Magang: ' . $e->getMessage());
+                    flash('Status kegiatan gagal diperbarui. Silakan coba kembali atau hubungi administrator.', 'error');
+                } else {
+                    error_log('Gagal menetapkan penempatan atau menerbitkan surat balasan: ' . $e->getMessage());
+                    flash('Penempatan gagal diproses karena surat balasan PDF tidak berhasil diterbitkan. Silakan coba kembali atau hubungi administrator.', 'error');
+                }
             }
-            redirect('dashboard', ['view' => 'antrean']);
+            redirect('dashboard', ['view' => $aksi === 'ubah_status' ? 'jadwal' : 'antrean']);
         }
 
         $antrian = PklModel::antrianPenempatan();

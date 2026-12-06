@@ -5,11 +5,12 @@ unset($hukumHeroDescription);
 ?>
 
 <section class="section secretariat-panel">
+    <?php if ($error): ?><div class="notice error" role="alert"><?= e($error) ?></div><?php endif; ?>
     <div class="secretariat-panel-heading">
-        <div><p class="secretariat-eyebrow">Data operasional</p><h2>Kegiatan terdaftar</h2></div>
-        <?php // TODO: tentukan tabel penyimpanan ?>
-        <button class="button button-outline" type="button" disabled>Tambah kegiatan</button>
+        <div><p class="secretariat-eyebrow">Dari pengajuan yang disetujui</p><h2>Kegiatan terdaftar</h2></div>
+        <span class="secretariat-heading-icon" aria-hidden="true">▤</span>
     </div>
+    <p class="pemohon-panel-intro">Kegiatan dibuat otomatis dari pengajuan yang disetujui dan diperbarui melalui proses verifikasi, penempatan, serta penunjukkan hakim.</p>
     <?php if ($kegiatan): ?>
         <div class="secretariat-table-wrap">
             <table class="secretariat-table">
@@ -31,7 +32,23 @@ unset($hukumHeroDescription);
                             <td><?= e(tgl($item['tgl_mulai'])) ?><small>s.d. <?= e(tgl($item['tgl_selesai'])) ?></small></td>
                             <td><?= e($item['unit_penempatan']) ?></td>
                             <td><?= e($item['hakim_ditunjuk']) ?></td>
-                            <td><?= e(STATUS_LABEL[$item['status']] ?? $item['status']) ?></td>
+                            <td>
+                                <?= e(STATUS_LABEL[$item['status']] ?? $item['status']) ?>
+                                <?php if ($item['jenis'] !== 'pkl_magang' && in_array($item['status'], ['ditempatkan', 'berjalan'], true)): ?>
+                                    <form method="post" action="index.php?page=hukum-kegiatan">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="aksi" value="ubah_status">
+                                        <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
+                                        <?php if ($item['status'] === 'ditempatkan'): ?>
+                                            <input type="hidden" name="status" value="berjalan">
+                                            <button class="button button-small" type="submit">Tandai berjalan</button>
+                                        <?php else: ?>
+                                            <input type="hidden" name="status" value="selesai">
+                                            <button class="button button-small button-outline" type="submit">Tandai selesai</button>
+                                        <?php endif; ?>
+                                    </form>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

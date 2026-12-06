@@ -12,7 +12,7 @@ Kerangka PHP native (PHP 8.1+) dengan pola MVC sederhana dan MySQL. Layanan PKL/
 6. Buka `http://localhost/sipendi/`.
 7. Opsional: untuk data awal, buat hash dengan `php -r "echo password_hash('kata-sandi-demo', PASSWORD_DEFAULT);"`; ganti placeholder `__PASSWORD_HASH__` di `seed.sql`, lalu impor file tersebut. Seed hanya untuk database kosong/lokal. Role yang tersedia: `pemohon`, `hukum`, `kesekretariatan`, dan `hakim`.
 
-Untuk database lama yang sudah berisi data, jangan impor ulang `schema.sql`; jalankan migrasi yang belum diterapkan berurutan: `migrations/20261202_pengajuan_tamu.sql`, `migration_20261202_penempatan_per_peserta.sql`, `migrations/20261203_surat_balasan.sql`, lalu `migrations/20261206_pengajuan_riset.sql`.
+Untuk database lama yang sudah berisi data, jangan impor ulang `schema.sql`; jalankan migrasi yang belum diterapkan berurutan: `migrations/20261202_pengajuan_tamu.sql`, `migration_20261202_penempatan_per_peserta.sql`, `migrations/20261203_surat_balasan.sql`, `migrations/20261206_pengajuan_riset.sql`, lalu `migrations/20261206_hukum_records.sql`.
 
 PHP harus mengaktifkan ekstensi `pdo_mysql` dan `fileinfo`. Folder `storage/uploads` menyimpan dokumen, sedangkan aset kop/tanda tangan/stempel resmi opsional disimpan di `storage/official-assets` dan diatur melalui `.env`. Tanpa aset pejabat yang disahkan, PDF dibuat dengan placeholder tanda tangan/stempel.
 
@@ -49,9 +49,12 @@ schema.sql                 # Skema MySQL
 - `verifikasi_hukum`: keputusan Bagian Hukum.
 - `penempatan`, `kuota_unit`: penempatan oleh Kesekretariatan dan kuota.
 - `penugasan_hakim`: informasi atau penugasan hakim.
+- `hukum_pelatihan_hakim`, `hukum_dokumentasi`: riwayat pelatihan dan arsip kegiatan Bagian Hukum.
 - `riwayat_status`, `notifikasi`, `informasi`: jejak perubahan, pemberitahuan, dan konten beranda.
 
-Status utama bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, kemudian `ditempatkan` oleh Kesekretariatan (kode role `kesekretariatan`). Hukum dapat menandai pengajuan dalam proses, menyetujui, atau menolak; keputusan proses/penolakan memerlukan catatan. Setelah Kesekretariatan menetapkan unit aktif untuk setiap peserta dan sistem memeriksa kuota, SIPENDI otomatis menerbitkan PDF surat balasan melalui alur Kesekretariatan. PDF mencantumkan unit penempatan peserta dan dapat dibuka dari dashboard pemohon maupun tabel status pengajuan. Setelah penempatan, hakim di unit terkait menerima informasi. Pengajuan Skripsi/TA dan Narasumber juga tercatat dalam tabel pengajuan yang sama dengan detail khusus pada tabel anaknya.
+Pengajuan PKL/Magang bergerak dari `menunggu_verifikasi` oleh Hukum, ke `disetujui`, lalu `ditempatkan` oleh Kesekretariatan (kode role `kesekretariatan`). Setelah Kesekretariatan menetapkan unit aktif untuk setiap peserta dan sistem memeriksa kuota, SIPENDI otomatis menerbitkan PDF surat balasan. Kesekretariatan memperbarui status PKL/Magang menjadi `berjalan` atau `selesai` dari menu Jadwal Penempatan. Untuk Riset, Skripsi/TA, dan Narasumber, Hukum menugaskan Hakim setelah menyetujui pengajuan; penugasan berstatus menunggu sampai Hakim menerima atau menolaknya. Keputusan Hakim dikirim sebagai notifikasi kepada petugas Hukum yang menunjuk. Setelah Hakim menerima, Hukum dapat mengunggah surat tugas PDF dan memperbarui status kegiatan dari menu Manajemen Kegiatan; Hakim terkait mendapat notifikasi saat surat tugas tersedia. Hukum dapat menandai pengajuan dalam proses, menyetujui, atau menolak; keputusan proses/penolakan memerlukan catatan.
+
+Penunjukan hakim untuk layanan non-PKL menunggu konfirmasi Hakim. Hakim dapat menerima atau menolak dari menu Pengajuan Terkait; status tanggapan ditampilkan kembali pada halaman Penunjukkan Hakim. Berkas yang terkait dengan penugasan dapat dibuka oleh Hakim yang ditunjuk. Pengelolaan arsip pelatihan dan dokumentasi Bagian Hukum memerlukan migrasi `20261206_hukum_records.sql` pada database lama.
 
 Untuk PKL/Magang, nomor pengajuan dan kode akses acak 12 karakter ditampilkan satu kali dalam pop-up setelah formulir dikirim. Kode disimpan dalam bentuk hash. Pemohon menggunakan nomor pengajuan dan kode tersebut untuk memantau status, lalu membuat akun setelah Hukum menyetujui permohonan.
 
@@ -69,9 +72,9 @@ Saat Kesekretariatan menetapkan penempatan PKL/Magang, SIPENDI membuat PDF surat
 - `index.php?page=buat-akun-pemohon` — Buat akun setelah pengajuan disetujui
 - `index.php?page=dashboard` — Dashboard sesuai role akun
 
-Menu layanan membuka halaman terpisah dengan tampilan bersama: halaman informasi, formulir (`view=formulir`), dan cek status. PKL/Magang juga memiliki halaman kuota dan penempatan (`view=kuota`); kalender tersedia pada halaman yang sama. Menu Cek Status meneruskan konteks layanan melalui parameter `service` agar navigasi tetap konsisten. Pemohon berakun dapat melihat daftar pengajuan per layanan (`view=status`).
+Menu layanan membuka halaman terpisah dengan tampilan bersama: halaman informasi, formulir (`view=formulir`), dan status. PKL/Magang juga memiliki halaman kuota dan penempatan (`view=kuota`); kalender tersedia pada halaman yang sama. Pengunjung tanpa akun memeriksa status menggunakan nomor pengajuan dan kode akses melalui parameter `service`; pemohon berakun melihat daftar pengajuan per layanan (`view=status`).
 
-Menu dashboard internal juga membuka halaman terpisah. Hakim menggunakan `view=jadwal`, `pengingat`, `dokumen`, `surat-tugas`, atau `pengajuan-terkait`; Kesekretariatan menggunakan `view=antrean`, `jadwal`, `dokumen`, `notifikasi`, atau `rekap`. Menu Bagian Hukum telah menggunakan rute terpisah untuk verifikasi, kegiatan, penunjukkan hakim, pelatihan, jadwal, laporan, dan dokumentasi.
+Menu dashboard internal juga membuka halaman terpisah. Hakim menggunakan `view=jadwal`, `pengingat`, `dokumen`, `surat-tugas`, atau `pengajuan-terkait`; Kesekretariatan menggunakan `view=antrean`, `jadwal`, `dokumen`, `notifikasi`, atau `rekap`. Menu Bagian Hukum telah menggunakan rute terpisah untuk verifikasi, kegiatan, penunjukkan hakim, pelatihan, jadwal, laporan, dan dokumentasi. Dokumen pada menu Kesekretariatan dibatasi ke PKL/Magang; surat tugas dikelola Hukum setelah Hakim menerima penugasan.
 
 Halaman layanan Penelitian/Riset, Skripsi/Tugas Akhir, dan Narasumber menyediakan ringkasan kegiatan, persyaratan, alur, FAQ, serta formulir pengajuan. Pengunjung dapat mengajukan tanpa login dengan mengisi data diri dan mengunggah surat permohonan; nomor pengajuan dan kode akses rahasia diberikan satu kali untuk pemantauan status. Skripsi/Riset juga meminta proposal atau ringkasan penelitian. Migrasi `20261206_pengajuan_riset.sql` menambahkan jenis dan tabel detail pengajuan Penelitian/Riset.
 

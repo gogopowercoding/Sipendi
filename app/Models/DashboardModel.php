@@ -92,6 +92,7 @@ final class DashboardModel
              LEFT JOIN pengajuan_pkl pkl ON pkl.pengajuan_id = pj.id
              LEFT JOIN unit_penempatan unit ON unit.id = pkl.unit_diminta_id
              WHERE pj.status = 'disetujui'
+               AND pj.jenis = 'pkl_magang'
              ORDER BY COALESCE(pj.diajukan_at, pj.created_at) ASC
              LIMIT 5"
         );
@@ -101,16 +102,19 @@ final class DashboardModel
     public static function jadwalPenempatan(): array
     {
         return Database::all(
-            "SELECT pj.nomor_pengajuan, pj.judul, pj.instansi_asal, u.nama AS nama_pemohon,
-                    unit.nama AS nama_unit, pn.tgl_mulai, pn.tgl_selesai
+            "SELECT pj.id AS pengajuan_id, pj.status, pj.nomor_pengajuan, pj.judul,
+                    pj.instansi_asal, u.nama AS nama_pemohon,
+                    GROUP_CONCAT(DISTINCT unit.nama ORDER BY unit.nama SEPARATOR ', ') AS nama_unit,
+                    MIN(pn.tgl_mulai) AS tgl_mulai, MAX(pn.tgl_selesai) AS tgl_selesai
              FROM penempatan pn
              JOIN pengajuan pj ON pj.id = pn.pengajuan_id
              JOIN users u ON u.id = pj.pemohon_id
              JOIN unit_penempatan unit ON unit.id = pn.unit_id
-             WHERE pj.status IN ('ditempatkan', 'berjalan')
-               AND pn.tgl_selesai >= CURDATE()
-             ORDER BY pn.tgl_mulai ASC
-             LIMIT 5"
+             WHERE pj.jenis = 'pkl_magang'
+               AND pj.status IN ('ditempatkan', 'berjalan')
+             GROUP BY pj.id, pj.status, pj.nomor_pengajuan, pj.judul,
+                      pj.instansi_asal, u.nama
+             ORDER BY MIN(pn.tgl_mulai) ASC"
         );
     }
 
@@ -118,7 +122,7 @@ final class DashboardModel
     public static function notifikasiTerbaru(int $userId): array
     {
         return Database::all(
-            'SELECT judul, pesan, dibaca_at, created_at
+            'SELECT id, judul, pesan, dibaca_at, created_at
              FROM notifikasi
              WHERE user_id = ?
              ORDER BY created_at DESC
@@ -146,10 +150,11 @@ final class DashboardModel
     public static function dokumenTerbaru(): array
     {
         return Database::all(
-            "SELECT d.nama_asli, d.jenis, d.created_at, pj.nomor_pengajuan
+            "SELECT d.id, d.nama_asli, d.jenis, d.created_at, pj.nomor_pengajuan
              FROM pengajuan_dokumen d
              JOIN pengajuan pj ON pj.id = d.pengajuan_id
              WHERE pj.status IN ('disetujui', 'ditempatkan', 'berjalan', 'selesai')
+               AND pj.jenis = 'pkl_magang'
                AND (d.jenis <> 'surat_balasan' OR pj.status IN ('ditempatkan', 'berjalan', 'selesai'))
              ORDER BY d.created_at DESC
              LIMIT 5"

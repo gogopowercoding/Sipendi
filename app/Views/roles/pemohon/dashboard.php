@@ -98,7 +98,18 @@
             <?php foreach ($notifikasiTerbaru as $notifikasi): ?>
                 <li class="<?= $notifikasi['dibaca_at'] === null ? 'is-unread' : '' ?>">
                     <span class="secretariat-notification-icon" aria-hidden="true">•</span>
-                    <span><strong><?= e($notifikasi['judul']) ?></strong><p><?= e($notifikasi['pesan'] ?? '') ?></p><small><?= e(tgl($notifikasi['created_at'])) ?></small></span>
+                    <span>
+                        <strong><?= e($notifikasi['judul']) ?></strong>
+                        <p><?= e($notifikasi['pesan'] ?? '') ?></p>
+                        <small><?= e(tgl($notifikasi['created_at'])) ?></small>
+                        <?php if ($notifikasi['dibaca_at'] === null): ?>
+                            <form method="post" action="index.php?page=notifikasi-baca">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="notification_id" value="<?= (int) $notifikasi['id'] ?>">
+                                <button class="button button-small button-outline" type="submit">Tandai sudah dibaca</button>
+                            </form>
+                        <?php endif; ?>
+                    </span>
                 </li>
             <?php endforeach; ?>
             </ul>

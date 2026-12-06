@@ -157,7 +157,7 @@ final class PklModel
     public static function dokumen(int $dokumenId): ?array
     {
         return Database::one(
-            'SELECT d.id, d.path, d.nama_asli, d.mime, d.jenis, pj.pemohon_id, pj.status
+            'SELECT d.id, d.pengajuan_id, d.path, d.nama_asli, d.mime, d.jenis, pj.pemohon_id, pj.status
              FROM pengajuan_dokumen d
              JOIN pengajuan pj ON pj.id = d.pengajuan_id
              WHERE d.id = ?',

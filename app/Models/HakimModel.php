@@ -36,8 +36,10 @@ final class HakimModel
                    AND ph.status NOT IN ('ditolak', 'dibatalkan')
                    AND pj.status IN ('disetujui', 'ditempatkan', 'berjalan')
                    AND pj.tgl_selesai >= CURDATE()) AS jadwal_mendatang,
-                (SELECT COUNT(*) FROM penugasan_hakim
-                 WHERE hakim_id = ? AND status = 'menunggu_konfirmasi') AS menunggu_konfirmasi,
+                (SELECT COUNT(*) FROM penugasan_hakim ph
+                 JOIN pengajuan pj ON pj.id = ph.pengajuan_id
+                 WHERE ph.hakim_id = ? AND ph.status = 'menunggu_konfirmasi'
+                   AND pj.status NOT IN ('ditolak', 'dibatalkan')) AS menunggu_konfirmasi,
                 (SELECT COUNT(DISTINCT d.id)
                  FROM pengajuan_dokumen d
                  JOIN penugasan_hakim ph ON ph.pengajuan_id = d.pengajuan_id
@@ -47,6 +49,7 @@ final class HakimModel
                  FROM pengajuan_dokumen d
                  JOIN penugasan_hakim ph ON ph.pengajuan_id = d.pengajuan_id
                  WHERE ph.hakim_id = ? AND ph.status NOT IN ('ditolak', 'dibatalkan')
+                   AND ph.peran <> 'informasi'
                    AND d.jenis = 'surat_tugas') AS jumlah_surat_tugas,
                 (SELECT COUNT(*) FROM notifikasi
                  WHERE user_id = ? AND dibaca_at IS NULL) AS notifikasi_baru",
@@ -87,7 +90,9 @@ final class HakimModel
              JOIN penugasan_hakim ph ON ph.pengajuan_id = pj.id
              WHERE ph.hakim_id = ?
                AND ph.status NOT IN ('ditolak', 'dibatalkan')
+               AND pj.status NOT IN ('ditolak', 'dibatalkan')
                AND d.jenis IN ('proposal', 'surat_tugas')
+               AND (d.jenis <> 'surat_tugas' OR ph.peran <> 'informasi')
              ORDER BY d.created_at DESC, d.id DESC
              LIMIT 12",
             [$hakimId]
@@ -111,6 +116,21 @@ final class HakimModel
             [$hakimId]
         );
 
+        $penugasanMenunggu = Database::all(
+            "SELECT ph.id, ph.peran, ph.catatan, ph.created_at,
+                    pj.nomor_pengajuan, pj.jenis, pj.judul, pj.instansi_asal,
+                    pj.tgl_mulai, pj.tgl_selesai,
+                    COALESCE(u.nama, t.nama, pj.instansi_asal) AS nama_pemohon
+             FROM penugasan_hakim ph
+             JOIN pengajuan pj ON pj.id = ph.pengajuan_id
+             LEFT JOIN users u ON u.id = pj.pemohon_id
+             LEFT JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
+             WHERE ph.hakim_id = ? AND ph.status = 'menunggu_konfirmasi'
+               AND pj.status NOT IN ('ditolak', 'dibatalkan')
+             ORDER BY ph.created_at DESC, ph.id DESC",
+            [$hakimId]
+        );
+
         return [
             'profil' => $profil,
             'ringkasan' => [
@@ -123,6 +143,7 @@ final class HakimModel
             'jadwal' => $jadwal,
             'dokumen' => $dokumen,
             'pengajuan_terkait' => $pengajuanTerkait,
+            'penugasan_menunggu' => $penugasanMenunggu,
         ];
     }
 }

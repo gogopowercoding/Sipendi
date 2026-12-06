@@ -67,6 +67,12 @@ final class Router
             case 'hakim-pengaturan':
                 (new HakimController())->pengaturan();
                 return;
+            case 'hakim-konfirmasi-penugasan':
+                (new HakimController())->konfirmasiPenugasan();
+                return;
+            case 'notifikasi-baca':
+                (new NotificationController())->markRead();
+                return;
             case 'hukum-verifikasi':
                 (new HukumController())->verifikasiPengajuan();
                 return;
@@ -87,6 +93,9 @@ final class Router
                 return;
             case 'hukum-dokumentasi':
                 (new HukumController())->dokumentasi();
+                return;
+            case 'hukum-dokumentasi-file':
+                (new HukumController())->fileDokumentasi();
                 return;
             case 'dokumen-balasan':
                 (new PemohonController())->dokumenBalasan();

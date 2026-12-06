@@ -74,4 +74,30 @@ final class HakimController
             'error' => $error,
         ]);
     }
+
+    public function konfirmasiPenugasan(): void
+    {
+        Auth::require('hakim');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            return;
+        }
+
+        csrf_check();
+        $penugasanId = filter_var($_POST['penugasan_id'] ?? null, FILTER_VALIDATE_INT);
+        $keputusan = (string) ($_POST['keputusan'] ?? '');
+        if ($penugasanId === false || $penugasanId < 1 || !in_array($keputusan, ['terima', 'tolak'], true)) {
+            flash('Data konfirmasi penugasan tidak valid.', 'error');
+            redirect('dashboard', ['view' => 'pengajuan-terkait']);
+        }
+
+        try {
+            PengajuanService::konfirmasiHakim($penugasanId, Auth::hakimId() ?? 0, $keputusan === 'terima');
+            flash($keputusan === 'terima' ? 'Penugasan berhasil diterima.' : 'Penugasan berhasil ditolak.');
+        } catch (DomainException $e) {
+            flash($e->getMessage(), 'error');
+        }
+
+        redirect('dashboard', ['view' => 'pengajuan-terkait']);
+    }
 }

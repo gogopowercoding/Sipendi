@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * Inti alur SIPENDI:
- *   pemohon ajukan -> hukum verifikasi -> kepegawaian (role kesekretariatan) tempatkan -> hakim diberi info.
+ *   PKL: pemohon -> hukum verifikasi -> kesekretariatan tempatkan dan tutup kegiatan.
+ *   Layanan lain: pemohon -> hukum verifikasi dan tunjuk hakim -> hukum tutup kegiatan.
  * Semua perubahan status lewat ubahStatus() sehingga selalu tercatat di riwayat_status
  * dan hanya transisi yang sah yang diizinkan.
  */
@@ -363,9 +364,8 @@ final class PengajuanService
             if ($pj['pemohon_id'] !== null) {
                 self::notif((int) $pj['pemohon_id'], $id, 'Hasil verifikasi: ' . STATUS_LABEL[$statusBaru], $catatan);
             }
-            if ($statusBaru === 'disetujui') {
-                $aksi = $pj['jenis'] === 'pkl_magang' ? 'menunggu penempatan' : 'menunggu penunjukan hakim';
-                self::notifRole('kesekretariatan', $id, 'Pengajuan disetujui Hukum', self::JENIS($pj['jenis']) . ' ' . $aksi . '.');
+            if ($statusBaru === 'disetujui' && $pj['jenis'] === 'pkl_magang') {
+                self::notifRole('kesekretariatan', $id, 'Pengajuan disetujui Hukum', 'PKL / Magang menunggu penempatan.');
             }
         });
     }
@@ -493,10 +493,13 @@ final class PengajuanService
 
     public static function tunjukHakim(int $id, int $hakimId, string $peran, int $petugasId): void
     {
-        if (!in_array($peran, ['pembimbing', 'narasumber', 'pemateri', 'pendamping_pkl'], true)) throw new InvalidArgumentException('Peran tidak valid.');
+        if (!in_array($peran, ['pembimbing', 'narasumber', 'pemateri'], true)) throw new InvalidArgumentException('Peran tidak valid.');
 
         self::transaksi(function () use ($id, $hakimId, $peran, $petugasId) {
             $pj = self::kunci($id);
+            if ($pj['jenis'] === 'pkl_magang') {
+                throw new DomainException('Penugasan hakim manual hanya tersedia untuk Riset, Skripsi/Tugas Akhir, dan Narasumber.');
+            }
             if (!in_array($pj['status'], ['disetujui', 'ditempatkan'], true)) throw new DomainException('Pengajuan belum disetujui.');
             $h = Database::one('SELECT id, user_id FROM hakim WHERE id = ? AND aktif = 1', [$hakimId]);
             if (!$h) throw new DomainException('Hakim tidak ditemukan.');
@@ -514,14 +517,67 @@ final class PengajuanService
         });
     }
 
+    public static function perbaruiStatusKegiatan(int $id, int $petugasId, string $role, string $statusBaru): void
+    {
+        if (!in_array($statusBaru, ['berjalan', 'selesai'], true)) {
+            throw new InvalidArgumentException('Status kegiatan tidak valid.');
+        }
+
+        self::transaksi(function () use ($id, $petugasId, $role, $statusBaru): void {
+            $pj = self::kunci($id);
+            $rolePemilik = $pj['jenis'] === 'pkl_magang' ? 'kesekretariatan' : 'hukum';
+            if ($role !== $rolePemilik) {
+                throw new DomainException('Role Anda tidak berwenang memperbarui kegiatan ini.');
+            }
+
+            $statusSebelumnya = $statusBaru === 'berjalan' ? 'ditempatkan' : 'berjalan';
+            if ($pj['status'] !== $statusSebelumnya) {
+                throw new DomainException('Status kegiatan sudah berubah atau belum siap diperbarui.');
+            }
+
+            self::ubahStatus($id, $statusSebelumnya, $statusBaru, $petugasId, 'Status kegiatan diperbarui');
+            if ($pj['pemohon_id'] !== null) {
+                self::notif(
+                    (int) $pj['pemohon_id'],
+                    $id,
+                    'Status kegiatan: ' . STATUS_LABEL[$statusBaru],
+                    self::JENIS($pj['jenis']) . ' ' . $pj['nomor_pengajuan'] . ' kini berstatus ' . STATUS_LABEL[$statusBaru] . '.'
+                );
+            }
+        });
+    }
+
     public static function konfirmasiHakim(int $penugasanId, int $hakimId, bool $terima): void
     {
-        $n = Database::run(
-            "UPDATE penugasan_hakim SET status = ?, dibaca_at = COALESCE(dibaca_at, NOW())
-             WHERE id = ? AND hakim_id = ? AND status = 'menunggu_konfirmasi'",
-            [$terima ? 'dikonfirmasi' : 'ditolak', $penugasanId, $hakimId]
-        );
-        if ($n === 0) throw new DomainException('Penugasan tidak ditemukan atau sudah dikonfirmasi.');
+        self::transaksi(function () use ($penugasanId, $hakimId, $terima): void {
+            $penugasan = Database::one(
+                "SELECT ph.pengajuan_id, ph.peran, ph.ditunjuk_oleh,
+                        pj.nomor_pengajuan, pj.judul
+                 FROM penugasan_hakim ph
+                 JOIN pengajuan pj ON pj.id = ph.pengajuan_id
+                 WHERE ph.id = ? AND ph.hakim_id = ? AND ph.status = 'menunggu_konfirmasi'
+                   AND pj.status NOT IN ('ditolak', 'dibatalkan')
+                 FOR UPDATE",
+                [$penugasanId, $hakimId]
+            );
+            if (!$penugasan) {
+                throw new DomainException('Penugasan tidak ditemukan atau sudah dikonfirmasi.');
+            }
+
+            Database::run(
+                "UPDATE penugasan_hakim
+                 SET status = ?, dibaca_at = COALESCE(dibaca_at, NOW())
+                 WHERE id = ? AND hakim_id = ? AND status = 'menunggu_konfirmasi'",
+                [$terima ? 'dikonfirmasi' : 'ditolak', $penugasanId, $hakimId]
+            );
+
+            self::notif(
+                (int) $penugasan['ditunjuk_oleh'],
+                (int) $penugasan['pengajuan_id'],
+                $terima ? 'Hakim menerima penugasan' : 'Hakim menolak penugasan',
+                $penugasan['nomor_pengajuan'] . ' · ' . $penugasan['judul'] . ' · Peran: ' . $penugasan['peran']
+            );
+        });
     }
 
     // ------------------------------------------------------------------

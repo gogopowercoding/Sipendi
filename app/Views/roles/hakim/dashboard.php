@@ -36,6 +36,7 @@ $labelStatus = [
 ];
 $labelJenis = [
     'pkl_magang' => 'PKL / Magang',
+    'penelitian_riset' => 'Penelitian / Riset',
     'skripsi_ta' => 'Skripsi / Tugas Akhir',
     'narasumber' => 'Narasumber',
 ];
@@ -73,6 +74,9 @@ foreach ($dashboard['jadwal'] as $agenda) {
             <?php if ($activeView === 'overview'): ?>
                 <a class="secretariat-button" href="index.php?page=dashboard&amp;view=jadwal">Lihat jadwal <span aria-hidden="true">&rarr;</span></a>
                 <a class="secretariat-text-link" href="index.php?page=dashboard&amp;view=pengingat">Buka pengingat</a>
+                <?php if ($ringkasan['menunggu_konfirmasi'] > 0): ?>
+                    <a class="secretariat-text-link" href="index.php?page=dashboard&amp;view=pengajuan-terkait">Konfirmasi <?= number_format($ringkasan['menunggu_konfirmasi']) ?> penugasan</a>
+                <?php endif; ?>
             <?php else: ?>
                 <a class="secretariat-button" href="index.php?page=dashboard">Kembali ke dashboard <span aria-hidden="true">&rarr;</span></a>
             <?php endif; ?>
@@ -199,6 +203,13 @@ foreach ($dashboard['jadwal'] as $agenda) {
                             <strong><?= e($item['judul']) ?></strong>
                             <?php if ($item['pesan']): ?><p><?= e($item['pesan']) ?></p><?php endif; ?>
                             <small><?= e((new DateTimeImmutable($item['created_at']))->format('d/m/Y H:i')) ?></small>
+                            <?php if ($item['dibaca_at'] === null): ?>
+                                <form method="post" action="index.php?page=notifikasi-baca">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="notification_id" value="<?= (int) $item['id'] ?>">
+                                    <button class="button button-small button-outline" type="submit">Tandai sudah dibaca</button>
+                                </form>
+                            <?php endif; ?>
                         </div>
                     </li>
                 <?php endforeach; ?>
@@ -221,7 +232,7 @@ foreach ($dashboard['jadwal'] as $agenda) {
             <?php foreach ($proposal as $dokumen): ?>
                 <div class="hakim-document-row">
                     <span class="hakim-document-icon" aria-hidden="true">PDF</span>
-                    <span><strong><?= e($dokumen['nama_asli']) ?></strong><small><?= e($dokumen['nomor_pengajuan']) ?> · <?= e((new DateTimeImmutable($dokumen['created_at']))->format('d/m/Y')) ?></small></span>
+                    <span><a href="index.php?page=dokumen&amp;id=<?= (int) $dokumen['id'] ?>"><strong><?= e($dokumen['nama_asli']) ?></strong></a><small><?= e($dokumen['nomor_pengajuan']) ?> · <?= e((new DateTimeImmutable($dokumen['created_at']))->format('d/m/Y')) ?></small></span>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
@@ -242,7 +253,7 @@ foreach ($dashboard['jadwal'] as $agenda) {
             <?php foreach ($suratTugas as $dokumen): ?>
                 <div class="hakim-document-row">
                     <span class="hakim-document-icon" aria-hidden="true">PDF</span>
-                    <span><strong><?= e($dokumen['nama_asli']) ?></strong><small><?= e($dokumen['nomor_pengajuan']) ?> · <?= e((new DateTimeImmutable($dokumen['created_at']))->format('d/m/Y')) ?></small></span>
+                    <span><a href="index.php?page=dokumen&amp;id=<?= (int) $dokumen['id'] ?>"><strong><?= e($dokumen['nama_asli']) ?></strong></a><small><?= e($dokumen['nomor_pengajuan']) ?> · <?= e((new DateTimeImmutable($dokumen['created_at']))->format('d/m/Y')) ?></small></span>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
@@ -251,6 +262,37 @@ foreach ($dashboard['jadwal'] as $agenda) {
 <?php endif; ?>
 
 <?php if ($activeView === 'pengajuan-terkait'): ?>
+<?php if ($dashboard['penugasan_menunggu']): ?>
+<section class="section secretariat-panel">
+    <div class="secretariat-panel-heading">
+        <div><p class="secretariat-eyebrow">Perlu ditindaklanjuti</p><h2>Konfirmasi Penugasan</h2></div>
+        <span class="secretariat-count"><?= number_format(count($dashboard['penugasan_menunggu'])) ?> menunggu</span>
+    </div>
+    <?php foreach ($dashboard['penugasan_menunggu'] as $penugasan): ?>
+        <article class="ops-card">
+            <div class="ops-heading">
+                <div>
+                    <p class="secretariat-eyebrow"><?= e($labelJenis[$penugasan['jenis']] ?? $penugasan['jenis']) ?> · <?= e($penugasan['nomor_pengajuan']) ?></p>
+                    <h3><?= e($penugasan['judul']) ?></h3>
+                </div>
+                <span><?= e(tgl($penugasan['tgl_mulai'])) ?> – <?= e(tgl($penugasan['tgl_selesai'])) ?></span>
+            </div>
+            <p><strong>Pemohon:</strong> <?= e($penugasan['nama_pemohon']) ?> · <strong>Peran:</strong> <?= e($labelPeran[$penugasan['peran']] ?? ucfirst(str_replace('_', ' ', $penugasan['peran']))) ?></p>
+            <?php if ($penugasan['catatan']): ?><p><?= e($penugasan['catatan']) ?></p><?php endif; ?>
+            <div class="secretariat-hero-actions">
+                <?php foreach (['terima' => 'Terima penugasan', 'tolak' => 'Tolak'] as $keputusan => $label): ?>
+                    <form method="post" action="index.php?page=hakim-konfirmasi-penugasan">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="penugasan_id" value="<?= (int) $penugasan['id'] ?>">
+                        <input type="hidden" name="keputusan" value="<?= e($keputusan) ?>">
+                        <button class="<?= $keputusan === 'terima' ? 'secretariat-button' : 'button button-outline' ?>" type="submit"><?= e($label) ?></button>
+                    </form>
+                <?php endforeach; ?>
+            </div>
+        </article>
+    <?php endforeach; ?>
+</section>
+<?php endif; ?>
 <section class="secretariat-panel hakim-related-panel" id="pengajuan-terkait">
     <div class="secretariat-panel-heading">
         <div><p class="secretariat-eyebrow">Pemohon terkait</p><h2>Pengajuan yang Ditugaskan</h2></div>

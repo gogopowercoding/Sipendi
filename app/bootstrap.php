@@ -44,4 +44,5 @@ require_once __DIR__ . '/Controllers/Roles/PemohonController.php';
 require_once __DIR__ . '/Controllers/Roles/HukumController.php';
 require_once __DIR__ . '/Controllers/Roles/KesekretariatanController.php';
 require_once __DIR__ . '/Controllers/Roles/HakimController.php';
+require_once __DIR__ . '/Controllers/NotificationController.php';
 require_once __DIR__ . '/Core/Router.php';
