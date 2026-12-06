@@ -181,6 +181,7 @@ $bodyClass = $isKesekretariatanDashboard
     $dashboardRoleLabel = $isHakimLayout ? 'Hakim' : 'Bagian Hukum';
     ?>
 <header class="secretariat-topbar">
+    <?php if (!$isHakimLayout): ?>
     <nav class="home-top-nav" aria-label="Navigasi SIPENDI">
         <a href="index.php?page=home">Beranda</a>
         <a href="index.php?page=home#tentang">Tentang</a>
@@ -188,6 +189,7 @@ $bodyClass = $isKesekretariatanDashboard
         <a href="index.php?page=home#alur">Panduan</a>
         <a href="index.php?page=home#kontak">Kontak</a>
     </nav>
+    <?php endif; ?>
     <time class="home-date" datetime="<?= e(date('Y-m-d')) ?>"><span aria-hidden="true">▦</span><?= e(date('d/m/Y')) ?></time>
     <div class="secretariat-tools">
         <div class="secretariat-account">
@@ -202,7 +204,7 @@ $bodyClass = $isKesekretariatanDashboard
 </header>
 <div class="secretariat-shell">
     <aside class="secretariat-sidebar" aria-label="Menu dashboard <?= e($dashboardRoleLabel) ?>">
-        <a class="brand home-brand secretariat-sidebar-brand" href="index.php?page=home">
+        <a class="brand home-brand secretariat-sidebar-brand" href="index.php?page=<?= $isHakimLayout ? 'dashboard' : 'home' ?>">
             <?php if ($hasSipendiLogo): ?>
                 <img class="brand-mark" src="index.php?page=logo" alt="" aria-hidden="true">
             <?php else: ?>
@@ -232,12 +234,14 @@ $bodyClass = $isKesekretariatanDashboard
 </div>
 <footer class="home-footer secretariat-footer">
     <div class="home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
+    <?php if (!$isHakimLayout): ?>
     <nav aria-label="Tautan informasi">
         <a href="index.php?page=home#tentang">Tentang SIPENDI</a>
         <a href="index.php?page=home#layanan">Layanan</a>
         <a href="index.php?page=home#alur">Panduan</a>
         <a href="index.php?page=cek-pengajuan">Cek Status</a>
     </nav>
+    <?php endif; ?>
     <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
 </footer>
 <?php elseif ($isPemohonPage || $isPublicPklPage || $isPublicServicePage): ?>
