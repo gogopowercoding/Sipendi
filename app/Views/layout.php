@@ -346,11 +346,12 @@ $bodyClass = $isKesekretariatanDashboard
             <?php
             $menuView = $menu['view'] ?? 'info';
             $isCurrent = $currentPortalPage === $menu['page'] && $currentPortalView === $menuView;
+            $isSubmenu = isset($menu['view']) || (isset($menu['service']) && !$isPemohonPage);
             $menuHref = 'index.php?page=' . $menu['page']
                 . (isset($menu['view']) ? '&view=' . $menu['view'] : '')
                 . (isset($menu['service']) ? '&service=' . $menu['service'] : '');
             ?>
-            <a class="<?= $isCurrent ? 'is-current' : '' ?>" href="<?= e($menuHref) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+            <a class="<?= ($isCurrent ? 'is-current ' : '') . ($isSubmenu ? 'is-submenu' : '') ?>" href="<?= e($menuHref) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
                 <span aria-hidden="true"><?= e($menu['icon']) ?></span><?= e($menu['label']) ?>
             </a>
         <?php endforeach; ?>
@@ -365,13 +366,15 @@ $bodyClass = $isKesekretariatanDashboard
     </main>
 </div>
 <footer class="home-footer secretariat-footer">
-    <div class="home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
-    <nav aria-label="Tautan informasi">
-        <a href="index.php?page=home#tentang">Tentang SIPENDI</a>
-        <a href="index.php?page=home#layanan">Layanan</a>
-        <a href="index.php?page=home#alur">Panduan</a>
-        <a href="index.php?page=cek-pengajuan&amp;service=<?= e($currentPemohonPage) ?>">Cek Status</a>
-    </nav>
+    <div class="home-footer-item home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
+    <div class="home-footer-item">
+        <span aria-hidden="true">@</span>
+        <span><strong>Email</strong><a href="mailto:pn.yogya@gmail.com">pn.yogya@gmail.com</a></span>
+    </div>
+    <div class="home-footer-item">
+        <span aria-hidden="true">☎</span>
+        <span><strong>Kontak</strong><a href="tel:+62882972178177">+62 88297218177</a></span>
+    </div>
     <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
 </footer>
 <?php elseif ($isHomePage): ?>
@@ -391,7 +394,6 @@ $bodyClass = $isKesekretariatanDashboard
             <a href="index.php?page=riset"><span aria-hidden="true">▧</span>Penelitian / Riset</a>
             <a href="index.php?page=skripsi"><span aria-hidden="true">▧</span>Skripsi / Tugas Akhir</a>
             <a href="index.php?page=narasumber"><span aria-hidden="true">♧</span>Narasumber</a>
-            <a href="#alur"><span aria-hidden="true">☷</span>Panduan Pengajuan</a>
             <a href="index.php?page=cek-pengajuan"><span aria-hidden="true">⌕</span>Cek Status</a>
         </nav>
         <p class="home-sidebar-motto">Pendidikan untuk peradilan yang lebih baik.</p>
@@ -425,13 +427,18 @@ $bodyClass = $isKesekretariatanDashboard
             <?= $content ?>
         </main>
         <footer class="home-footer" id="kontak">
-            <div class="home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
-            <nav aria-label="Tautan informasi">
-                <a href="#tentang">Tentang SIPENDI</a>
-                <a href="#layanan">Layanan</a>
-                <a href="#alur">Panduan</a>
-                <a href="index.php?page=cek-pengajuan">Cek Status</a>
-            </nav>
+            <div class="home-footer-item home-footer-address">
+                <span aria-hidden="true">⌖</span>
+                <span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span>
+            </div>
+            <div class="home-footer-item">
+                <span aria-hidden="true">@</span>
+                <span><strong>Email</strong><a href="mailto:pn.yogya@gmail.com">pn.yogya@gmail.com</a></span>
+            </div>
+            <div class="home-footer-item">
+                <span aria-hidden="true">☎</span>
+                <span><strong>Kontak</strong><a href="tel:+62882972178177">+62 88297218177</a></span>
+            </div>
             <small class="home-copyright">&copy; <?= e(date('Y')) ?> SIPENDI</small>
         </footer>
     </div>
@@ -478,7 +485,6 @@ $bodyClass = $isKesekretariatanDashboard
             <a href="index.php?page=riset"><span aria-hidden="true">▧</span>Penelitian / Riset</a>
             <a href="index.php?page=skripsi"><span aria-hidden="true">▧</span>Skripsi / Tugas Akhir</a>
             <a href="index.php?page=narasumber"><span aria-hidden="true">♧</span>Narasumber</a>
-            <a href="index.php?page=home#alur"><span aria-hidden="true">☷</span>Panduan Pengajuan</a>
             <a class="<?= $currentPortalPage === 'cek-pengajuan' ? 'is-active' : '' ?>" href="index.php?page=cek-pengajuan"><span aria-hidden="true">⌕</span>Cek Status</a>
         </nav>
         <p class="home-sidebar-motto">Pendidikan untuk peradilan yang lebih baik.</p>
@@ -514,7 +520,15 @@ $bodyClass = $isKesekretariatanDashboard
             </div>
         </main>
         <footer class="home-footer" id="kontak">
-            <div class="home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
+            <div class="home-footer-item home-footer-address"><span aria-hidden="true">⌖</span><span><strong>Pengadilan Negeri Yogyakarta</strong><small>Jl. Kapas No. 10, Yogyakarta 55166</small></span></div>
+            <div class="home-footer-item">
+                <span aria-hidden="true">@</span>
+                <span><strong>Email</strong><a href="mailto:pn.yogya@gmail.com">pn.yogya@gmail.com</a></span>
+            </div>
+            <div class="home-footer-item">
+                <span aria-hidden="true">☎</span>
+                <span><strong>Kontak</strong><a href="tel:+62882972178177">+62 88297218177</a></span>
+            </div>
             <nav aria-label="Tautan informasi">
                 <a href="index.php?page=home#tentang">Tentang SIPENDI</a>
                 <a href="index.php?page=home#layanan">Layanan</a>

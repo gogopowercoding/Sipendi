@@ -2,7 +2,7 @@
 $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png')
     && is_readable(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png');
 ?>
-<section class="home-hero" id="tentang">
+<section class="home-hero">
     <div class="home-hero-copy">
         <p class="eyebrow">Selamat datang di</p>
         <h1>SIPENDI</h1>
@@ -29,6 +29,24 @@ $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png'
     </div>
 </section>
 
+<section class="home-about-panel home-panel" id="tentang" aria-labelledby="home-about-title">
+    <div class="home-panel-heading">
+        <span class="home-panel-icon" aria-hidden="true">⌂</span>
+        <div>
+            <p class="eyebrow">Tentang SIPENDI</p>
+            <h2 id="home-about-title">Layanan pendidikan peradilan dalam satu portal</h2>
+        </div>
+    </div>
+    <div class="home-about-content">
+        <p>SIPENDI membantu mahasiswa, pelajar, peneliti, dan institusi memperoleh informasi serta mengajukan kegiatan pendidikan di Pengadilan Negeri Yogyakarta.</p>
+        <ul>
+            <li>Informasi PKL / Magang dan kuota penempatan.</li>
+            <li>Pengajuan penelitian, skripsi / tugas akhir, dan narasumber.</li>
+            <li>Pemantauan perkembangan permohonan melalui menu Cek Status.</li>
+        </ul>
+    </div>
+</section>
+
 <section class="home-services-section" id="layanan">
     <div class="home-section-heading">
         <div>
@@ -39,31 +57,56 @@ $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png'
     </div>
     <p class="home-search-status" id="home-search-status" role="status" aria-live="polite"></p>
     <div class="home-services-grid">
-        <a class="card service-tile home-service-card" href="index.php?page=pkl">
+        <article class="card service-tile home-service-card">
             <span class="service-icon" aria-hidden="true">▰</span>
             <h3>PKL / Magang</h3>
             <p>Informasi praktik kerja, persyaratan, dan proses pengajuan.</p>
-            <span class="tile-link">Lihat layanan <span aria-hidden="true">&rarr;</span></span>
-        </a>
-        <a class="card service-tile home-service-card" href="index.php?page=riset">
+            <div class="home-service-actions">
+                <a href="index.php?page=pkl">Detail layanan <span aria-hidden="true">&rarr;</span></a>
+                <a class="home-service-apply" href="index.php?page=pkl&amp;view=formulir">Ajukan</a>
+                <a href="index.php?page=pkl&amp;view=kuota">Cek kuota</a>
+            </div>
+        </article>
+        <article class="card service-tile home-service-card">
             <span class="service-icon service-icon-blue" aria-hidden="true">⌕</span>
             <h3>Penelitian / Riset</h3>
             <p>Panduan penelitian dan permohonan izin di Pengadilan.</p>
-            <span class="tile-link">Lihat layanan <span aria-hidden="true">&rarr;</span></span>
-        </a>
-        <a class="card service-tile home-service-card" href="index.php?page=skripsi">
+            <div class="home-service-actions">
+                <a href="index.php?page=riset">Detail layanan <span aria-hidden="true">&rarr;</span></a>
+                <a class="home-service-apply" href="index.php?page=riset&amp;view=formulir">Ajukan</a>
+            </div>
+        </article>
+        <article class="card service-tile home-service-card">
             <span class="service-icon service-icon-gold" aria-hidden="true">▤</span>
             <h3>Skripsi / Tugas Akhir</h3>
             <p>Informasi penelitian dan pengumpulan data untuk tugas akhir.</p>
-            <span class="tile-link">Lihat layanan <span aria-hidden="true">&rarr;</span></span>
-        </a>
-        <a class="card service-tile home-service-card" href="index.php?page=narasumber">
+            <div class="home-service-actions">
+                <a href="index.php?page=skripsi">Detail layanan <span aria-hidden="true">&rarr;</span></a>
+                <a class="home-service-apply" href="index.php?page=skripsi&amp;view=formulir">Ajukan</a>
+            </div>
+        </article>
+        <article class="card service-tile home-service-card">
             <span class="service-icon service-icon-rose" aria-hidden="true">♧</span>
             <h3>Narasumber</h3>
             <p>Permohonan narasumber untuk kegiatan edukasi dan seminar.</p>
-            <span class="tile-link">Lihat layanan <span aria-hidden="true">&rarr;</span></span>
-        </a>
+            <div class="home-service-actions">
+                <a href="index.php?page=narasumber">Detail layanan <span aria-hidden="true">&rarr;</span></a>
+                <a class="home-service-apply" href="index.php?page=narasumber&amp;view=formulir">Ajukan</a>
+            </div>
+        </article>
     </div>
+</section>
+
+<section class="home-data-note home-panel" id="privasi" aria-labelledby="home-data-title">
+    <div class="home-panel-heading">
+        <span class="home-panel-icon home-panel-icon-gold" aria-hidden="true">◇</span>
+        <div>
+            <p class="eyebrow">Informasi pemohon</p>
+            <h2 id="home-data-title">Penggunaan data</h2>
+        </div>
+    </div>
+    <p>Formulir dapat meminta data identitas dan kontak, informasi institusi serta kegiatan, dan dokumen pendukung. Informasi tersebut digunakan untuk meninjau dan memproses permohonan serta menyampaikan perkembangannya. Kirim hanya data dan dokumen yang relevan.</p>
+    <p class="home-data-disclaimer">Informasi ini merupakan ringkasan penggunaan data pada proses pengajuan, bukan kebijakan privasi lengkap.</p>
 </section>
 
 <section class="home-information-grid" id="informasi">
