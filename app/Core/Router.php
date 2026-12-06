@@ -8,6 +8,20 @@ final class Router
         $page = (string) ($_GET['page'] ?? 'home');
 
         switch ($page) {
+            case 'logo':
+                $logoPath = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png';
+                if (!is_file($logoPath) || !is_readable($logoPath)) {
+                    http_response_code(404);
+                    return;
+                }
+
+                header('Content-Type: image/png');
+                header('X-Content-Type-Options: nosniff');
+                header('Cache-Control: public, max-age=86400');
+                if (readfile($logoPath) === false) {
+                    http_response_code(500);
+                }
+                return;
             case 'home':
                 (new HomeController())->index();
                 return;
