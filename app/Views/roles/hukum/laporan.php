@@ -6,19 +6,15 @@ unset($hukumHeroDescription);
 
 <section class="secretariat-stats" aria-label="Ringkasan laporan">
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-green" aria-hidden="true">▤</span>
         <span class="secretariat-stat-copy"><small>Total pengajuan</small><strong><?= number_format($laporan['ringkasan']['jumlah_pengajuan']) ?></strong><span>Semua status</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-blue" aria-hidden="true">▦</span>
         <span class="secretariat-stat-copy"><small>Total penempatan</small><strong><?= number_format($laporan['ringkasan']['jumlah_penempatan']) ?></strong><span>Unit penempatan</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-gold" aria-hidden="true">▧</span>
         <span class="secretariat-stat-copy"><small>Total penugasan hakim</small><strong><?= number_format($laporan['ringkasan']['jumlah_penugasan']) ?></strong><span>Penugasan tercatat</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-rose" aria-hidden="true">♧</span>
         <span class="secretariat-stat-copy"><small>Hakim aktif</small><strong><?= number_format($laporan['ringkasan']['hakim_aktif']) ?></strong><span>Data hakim</span></span>
     </article>
 </section>
@@ -27,7 +23,6 @@ unset($hukumHeroDescription);
     <section class="secretariat-panel">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Distribusi</p><h2>Pengajuan per jenis</h2></div>
-            <span class="secretariat-heading-icon" aria-hidden="true">▤</span>
         </div>
         <?php if ($laporan['perJenis']): ?>
             <div class="secretariat-table-wrap">
@@ -51,7 +46,6 @@ unset($hukumHeroDescription);
     <section class="secretariat-panel">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Proses</p><h2>Pengajuan per status</h2></div>
-            <span class="secretariat-heading-icon" aria-hidden="true">▥</span>
         </div>
         <?php if ($laporan['perStatus']): ?>
             <div class="secretariat-table-wrap">
@@ -76,7 +70,6 @@ unset($hukumHeroDescription);
 <section class="section secretariat-panel">
     <div class="secretariat-panel-heading">
         <div><p class="secretariat-eyebrow">Distribusi penugasan</p><h2>Penugasan per hakim</h2></div>
-        <span class="secretariat-heading-icon" aria-hidden="true">♧</span>
     </div>
     <?php if ($laporan['perHakim']): ?>
         <div class="secretariat-table-wrap">

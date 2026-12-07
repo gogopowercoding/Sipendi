@@ -1,6 +1,6 @@
 <?php
-$hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png')
-    && is_readable(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png');
+$hasPengadilanLogo = is_file(BASE_PATH . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo.png')
+    && is_readable(BASE_PATH . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo.png');
 ?>
 <section class="home-hero">
     <div class="home-hero-copy">
@@ -19,10 +19,10 @@ $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png'
         <div class="home-visual-orbit home-visual-orbit-one"></div>
         <div class="home-visual-orbit home-visual-orbit-two"></div>
         <div class="home-visual-emblem">
-            <?php if ($hasSipendiLogo): ?>
-                <img src="index.php?page=logo" alt="">
+            <?php if ($hasPengadilanLogo): ?>
+                <img src="assets/img/logo.png" alt="">
             <?php else: ?>
-                <span class="home-visual-fallback">S</span>
+                <span class="home-visual-fallback"><?= ui_icon('landmark') ?></span>
             <?php endif; ?>
         </div>
         <span class="home-visual-caption">Pendidikan untuk peradilan yang lebih baik</span>
@@ -31,7 +31,7 @@ $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png'
 
 <section class="home-about-panel home-panel" id="tentang" aria-labelledby="home-about-title">
     <div class="home-panel-heading">
-        <span class="home-panel-icon" aria-hidden="true">⌂</span>
+        <span class="home-panel-icon"><?= ui_icon('home') ?></span>
         <div>
             <p class="eyebrow">Tentang SIPENDI</p>
             <h2 id="home-about-title">Layanan pendidikan peradilan dalam satu portal</h2>
@@ -51,7 +51,7 @@ $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png'
     <div class="home-section-heading">
         <div>
             <p class="eyebrow">Layanan SIPENDI</p>
-            <h2>Mulai dari kebutuhanmu</h2>
+            <h2>Layanan untuk kebutuhan Anda</h2>
         </div>
         <a href="index.php?page=pkl" class="home-view-all">Lihat semua layanan <span aria-hidden="true">&rarr;</span></a>
     </div>
@@ -68,7 +68,7 @@ $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png'
             </div>
         </article>
         <article class="card service-tile home-service-card">
-            <span class="service-icon service-icon-blue" aria-hidden="true">⌕</span>
+            <span class="service-icon service-icon-blue"><?= ui_icon('file-search') ?></span>
             <h3>Penelitian / Riset</h3>
             <p>Panduan penelitian dan permohonan izin di Pengadilan.</p>
             <div class="home-service-actions">
@@ -77,7 +77,7 @@ $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png'
             </div>
         </article>
         <article class="card service-tile home-service-card">
-            <span class="service-icon service-icon-gold" aria-hidden="true">▤</span>
+            <span class="service-icon service-icon-gold"><?= ui_icon('briefcase') ?></span>
             <h3>Skripsi / Tugas Akhir</h3>
             <p>Informasi penelitian dan pengumpulan data untuk tugas akhir.</p>
             <div class="home-service-actions">
@@ -86,7 +86,7 @@ $hasSipendiLogo = is_file(UPLOAD_PATH . DIRECTORY_SEPARATOR . 'sipendi_logo.png'
             </div>
         </article>
         <article class="card service-tile home-service-card">
-            <span class="service-icon service-icon-rose" aria-hidden="true">♧</span>
+            <span class="service-icon service-icon-rose"><?= ui_icon('users') ?></span>
             <h3>Narasumber</h3>
             <p>Permohonan narasumber untuk kegiatan edukasi dan seminar.</p>
             <div class="home-service-actions">

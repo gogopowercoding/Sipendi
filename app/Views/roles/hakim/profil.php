@@ -1,7 +1,6 @@
 <section class="secretariat-panel">
     <div class="secretariat-panel-heading">
         <div><p class="secretariat-eyebrow">Akun Hakim</p><h2>Profil Saya</h2></div>
-        <span class="secretariat-heading-icon" aria-hidden="true">♙</span>
     </div>
     <?php if (!$profil): ?>
         <p class="secretariat-empty">Data akun tidak ditemukan.</p>

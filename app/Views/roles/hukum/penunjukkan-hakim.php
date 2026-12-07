@@ -34,22 +34,33 @@ unset($hukumHeroDescription);
                 <?php endif; ?>
             </div>
             <?php if ($item['ada_hakim_dikonfirmasi']): ?>
-                <form class="ops-form" method="post" enctype="multipart/form-data" action="index.php?page=hukum-penunjukkan-hakim">
+                <form class="ops-form ops-form-compact" method="post" enctype="multipart/form-data" action="index.php?page=hukum-penunjukkan-hakim">
                     <?= csrf_field() ?>
                     <input type="hidden" name="aksi" value="unggah_surat_tugas">
                     <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
-                    <label>Unggah surat tugas untuk Hakim yang menerima penugasan
+                    <div class="ops-form-intro">
+                        <strong>Surat tugas</strong>
+                        <span>Unggah dokumen setelah hakim mengonfirmasi penugasan.</span>
+                    </div>
+                    <label class="ops-form-full">Unggah surat tugas untuk Hakim yang menerima penugasan
                         <input type="file" name="surat_tugas" accept=".pdf,application/pdf" required>
                         <small>PDF, maksimal 5 MB.</small>
                     </label>
-                    <button class="button button-small" type="submit">Unggah surat tugas</button>
+                    <div class="ops-form-actions">
+                        <small>Surat tugas akan dilampirkan pada pengajuan.</small>
+                        <button class="button button-small" type="submit">Unggah surat tugas</button>
+                    </div>
                 </form>
             <?php endif; ?>
             <?php if ($hakim): ?>
-                <form class="ops-form" method="post" action="index.php?page=hukum-penunjukkan-hakim">
+                <form class="ops-form ops-form-compact" method="post" action="index.php?page=hukum-penunjukkan-hakim">
                     <?= csrf_field() ?>
                     <input type="hidden" name="aksi" value="tunjuk_hakim">
                     <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
+                    <div class="ops-form-intro">
+                        <strong>Penunjukkan hakim</strong>
+                        <span>Pilih hakim dan peran sesuai kebutuhan kegiatan.</span>
+                    </div>
                     <label>Hakim
                         <select name="hakim_id" required>
                             <option value="">Pilih hakim</option>
@@ -66,7 +77,10 @@ unset($hukumHeroDescription);
                             <option value="pemateri">Pemateri</option>
                         </select>
                     </label>
-                    <button class="button" type="submit">Simpan penunjukkan</button>
+                    <div class="ops-form-actions">
+                        <small>Penunjukkan akan dikirim kepada hakim untuk dikonfirmasi.</small>
+                        <button class="button" type="submit">Simpan penunjukkan</button>
+                    </div>
                 </form>
             <?php else: ?>
                 <p class="secretariat-empty">Belum ada hakim aktif yang dapat dipilih.</p>

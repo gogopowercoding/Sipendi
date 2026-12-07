@@ -48,9 +48,13 @@ unset($hukumHeroDescription);
                     <?php endforeach; ?>
                 <?php endif; ?>
             </div>
-            <form class="ops-form" method="post" action="index.php?page=hukum-verifikasi">
+            <form class="ops-form ops-form-compact" method="post" action="index.php?page=hukum-verifikasi">
                 <?= csrf_field() ?>
                 <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
+                <div class="ops-form-intro">
+                    <strong>Keputusan verifikasi</strong>
+                    <span>Pilih hasil pemeriksaan. Catatan wajib diisi jika pengajuan diproses atau ditolak.</span>
+                </div>
                 <label>Keputusan
                     <select name="keputusan" required>
                         <option value="">Pilih keputusan</option>
@@ -61,10 +65,13 @@ unset($hukumHeroDescription);
                         <option value="tolak">Tolak</option>
                     </select>
                 </label>
-                <label>Catatan <span class="muted">(wajib untuk proses atau penolakan)</span>
+                <label class="ops-form-full">Catatan
                     <textarea name="catatan" rows="3" maxlength="2000" placeholder="Catatan pemeriksaan atau alasan keputusan"></textarea>
                 </label>
-                <button class="button" type="submit">Simpan keputusan</button>
+                <div class="ops-form-actions">
+                    <small>Periksa kembali dokumen sebelum menyimpan.</small>
+                    <button class="button" type="submit">Simpan keputusan</button>
+                </div>
             </form>
         </article>
     <?php endforeach; ?>

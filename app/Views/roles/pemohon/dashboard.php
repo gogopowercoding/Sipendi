@@ -17,23 +17,19 @@
 </section>
 
 <section class="secretariat-quick-actions" aria-label="Akses cepat pemohon">
-    <a class="secretariat-quick-card quick-green" href="index.php?page=pkl#formulir">
-        <span class="secretariat-quick-icon" aria-hidden="true">＋</span>
+    <a class="secretariat-quick-card" href="index.php?page=pkl#formulir">
         <span><strong>Ajukan PKL / Magang</strong><small>Lengkapi rencana kegiatan dan dokumen</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-blue" href="index.php?page=pkl#status-pengajuan">
-        <span class="secretariat-quick-icon" aria-hidden="true">◷</span>
+    <a class="secretariat-quick-card" href="index.php?page=pkl#status-pengajuan">
         <span><strong>Status Pengajuan</strong><small>Pantau perkembangan permohonan</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-gold" href="index.php?page=pkl#kuota">
-        <span class="secretariat-quick-icon" aria-hidden="true">▦</span>
+    <a class="secretariat-quick-card" href="index.php?page=pkl#kuota">
         <span><strong>Kuota &amp; Penempatan</strong><small>Lihat kapasitas dan jadwal</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-rose" href="#surat-balasan">
-        <span class="secretariat-quick-icon" aria-hidden="true">▧</span>
+    <a class="secretariat-quick-card" href="#surat-balasan">
         <span><strong>Surat Balasan</strong><small>Unduh surat yang telah tersedia</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
@@ -41,19 +37,15 @@
 
 <section class="secretariat-stats pemohon-stats" aria-label="Ringkasan pengajuan pemohon">
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-green" aria-hidden="true">▤</span>
         <span class="secretariat-stat-copy"><small>Total pengajuan</small><strong><?= number_format($ringkasan['total_pengajuan']) ?></strong><span>Semua layanan</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-blue" aria-hidden="true">◷</span>
         <span class="secretariat-stat-copy"><small>Sedang diproses</small><strong><?= number_format($ringkasan['pengajuan_diproses']) ?></strong><span>Menunggu tindak lanjut</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-gold" aria-hidden="true">▧</span>
         <span class="secretariat-stat-copy"><small>Surat balasan</small><strong><?= number_format($ringkasan['surat_balasan']) ?></strong><span>Siap diunduh</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-rose" aria-hidden="true">♧</span>
         <span class="secretariat-stat-copy"><small>Notifikasi baru</small><strong><?= number_format($ringkasan['notifikasi_baru']) ?></strong><span>Belum dibaca</span></span>
     </article>
 </section>
@@ -91,13 +83,11 @@
     <article class="secretariat-panel" id="notifikasi">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Pembaruan akun</p><h2>Notifikasi Terbaru</h2></div>
-            <span class="secretariat-heading-icon" aria-hidden="true">♧</span>
         </div>
         <?php if ($notifikasiTerbaru): ?>
             <ul class="secretariat-notification-list">
             <?php foreach ($notifikasiTerbaru as $notifikasi): ?>
                 <li class="<?= $notifikasi['dibaca_at'] === null ? 'is-unread' : '' ?>">
-                    <span class="secretariat-notification-icon" aria-hidden="true">•</span>
                     <span>
                         <strong><?= e($notifikasi['judul']) ?></strong>
                         <p><?= e($notifikasi['pesan'] ?? '') ?></p>

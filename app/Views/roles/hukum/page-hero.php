@@ -8,9 +8,7 @@
         </div>
     </div>
     <div class="secretariat-hero-visual" aria-hidden="true">
-        <div class="secretariat-hero-seal">H</div>
-        <span class="secretariat-hero-orbit secretariat-hero-orbit-one"></span>
-        <span class="secretariat-hero-orbit secretariat-hero-orbit-two"></span>
-        <div class="secretariat-hero-caption"><span>SIPENDI</span><small>Bagian Hukum · Pengadilan Negeri Yogyakarta</small></div>
+        <div class="secretariat-hero-seal"><?= ui_icon('landmark') ?></div>
+        <div class="secretariat-hero-caption"><span>Pengadilan Negeri Yogyakarta</span><small>Bagian Hukum</small></div>
     </div>
 </section>

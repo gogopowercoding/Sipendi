@@ -7,16 +7,19 @@ unset($hukumHeroDescription);
 <section class="section secretariat-panel">
     <div class="secretariat-panel-heading">
         <div><p class="secretariat-eyebrow">Data operasional</p><h2>Tambah pelatihan</h2></div>
-        <span class="secretariat-heading-icon" aria-hidden="true">＋</span>
     </div>
     <?php if ($error): ?><div class="notice error" role="alert"><?= e($error) ?></div><?php endif; ?>
     <?php if (!$hakim): ?>
         <p class="secretariat-empty">Belum ada hakim aktif untuk dipilih.</p>
     <?php else: ?>
-        <form class="ops-form" method="post" action="index.php?page=hukum-pelatihan-hakim">
+        <form class="ops-form training-form" method="post" action="index.php?page=hukum-pelatihan-hakim">
             <?= csrf_field() ?>
             <input type="hidden" name="aksi" value="tambah">
-            <label>Hakim
+            <div class="training-form-intro">
+                <span class="training-form-icon"><?= ui_icon('graduation') ?></span>
+                <div><strong>Informasi pelatihan</strong><p>Lengkapi data sesuai undangan atau sertifikat. Semua kolom wajib diisi.</p></div>
+            </div>
+            <label class="training-form-full">Hakim
                 <select name="hakim_id" required>
                     <option value="">Pilih hakim</option>
                     <?php foreach ($hakim as $item): ?>
@@ -25,10 +28,10 @@ unset($hukumHeroDescription);
                 </select>
             </label>
             <label>Nama pelatihan
-                <input name="nama_pelatihan" maxlength="200" required>
+                <input name="nama_pelatihan" maxlength="200" placeholder="Contoh: Pelatihan Teknis Perkara" required>
             </label>
             <label>Penyelenggara
-                <input name="penyelenggara" maxlength="150" required>
+                <input name="penyelenggara" maxlength="150" placeholder="Contoh: Badan Litbang Diklat Kumdil" required>
             </label>
             <label>Tanggal
                 <input type="date" name="tanggal" required>
@@ -39,7 +42,10 @@ unset($hukumHeroDescription);
                     <option value="selesai">Selesai</option>
                 </select>
             </label>
-            <button class="secretariat-button" type="submit">Simpan pelatihan</button>
+            <div class="training-form-actions">
+                <small>Pastikan tanggal dan status sudah sesuai.</small>
+                <button class="secretariat-button" type="submit">Simpan pelatihan</button>
+            </div>
         </form>
     <?php endif; ?>
 </section>
@@ -111,7 +117,7 @@ unset($hukumHeroDescription);
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="aksi" value="hapus">
                                     <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
-                                    <button class="button button-small button-outline" type="submit">Hapus</button>
+                                    <button class="button button-small button-danger" type="submit">Hapus</button>
                                 </form>
                             </td>
                         </tr>

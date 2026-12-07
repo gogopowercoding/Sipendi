@@ -8,7 +8,6 @@ unset($hukumHeroDescription);
     <?php if ($error): ?><div class="notice error" role="alert"><?= e($error) ?></div><?php endif; ?>
     <div class="secretariat-panel-heading">
         <div><p class="secretariat-eyebrow">Dari pengajuan yang disetujui</p><h2>Kegiatan terdaftar</h2></div>
-        <span class="secretariat-heading-icon" aria-hidden="true">▤</span>
     </div>
     <p class="pemohon-panel-intro">Kegiatan dibuat otomatis dari pengajuan yang disetujui dan diperbarui melalui proses verifikasi, penempatan, serta penunjukkan hakim.</p>
     <?php if ($kegiatan): ?>

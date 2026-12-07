@@ -83,32 +83,26 @@ foreach ($dashboard['jadwal'] as $agenda) {
         </div>
     </div>
     <div class="secretariat-hero-visual" aria-hidden="true">
-        <div class="secretariat-hero-seal">H</div>
-        <span class="secretariat-hero-orbit secretariat-hero-orbit-one"></span>
-        <span class="secretariat-hero-orbit secretariat-hero-orbit-two"></span>
-        <div class="secretariat-hero-caption"><span>SIPENDI</span><small>Hakim · Pengadilan Negeri Yogyakarta</small></div>
+        <div class="secretariat-hero-seal"><?= ui_icon('landmark') ?></div>
+        <div class="secretariat-hero-caption"><span>Pengadilan Negeri Yogyakarta</span><small>Hakim</small></div>
     </div>
 </section>
 
 <?php if ($activeView === 'overview'): ?>
 <section class="secretariat-quick-actions" aria-label="Akses cepat Hakim">
-    <a class="secretariat-quick-card quick-green" href="index.php?page=dashboard&amp;view=jadwal">
-        <span class="secretariat-quick-icon" aria-hidden="true">▦</span>
+    <a class="secretariat-quick-card" href="index.php?page=dashboard&amp;view=jadwal">
         <span><strong>Jadwal Kegiatan</strong><small><?= number_format($ringkasan['jadwal_mendatang']) ?> agenda mendatang</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-gold" href="index.php?page=dashboard&amp;view=pengingat">
-        <span class="secretariat-quick-icon" aria-hidden="true">♧</span>
+    <a class="secretariat-quick-card" href="index.php?page=dashboard&amp;view=pengingat">
         <span><strong>Pengingat</strong><small><?= number_format($ringkasan['notifikasi_baru']) ?> notifikasi belum dibaca</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-blue" href="index.php?page=dashboard&amp;view=dokumen">
-        <span class="secretariat-quick-icon" aria-hidden="true">▤</span>
+    <a class="secretariat-quick-card" href="index.php?page=dashboard&amp;view=dokumen">
         <span><strong>Proposal / Makalah</strong><small><?= number_format($ringkasan['jumlah_proposal']) ?> dokumen terhubung</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-rose" href="index.php?page=dashboard&amp;view=surat-tugas">
-        <span class="secretariat-quick-icon" aria-hidden="true">▧</span>
+    <a class="secretariat-quick-card" href="index.php?page=dashboard&amp;view=surat-tugas">
         <span><strong>Surat Tugas</strong><small><?= number_format($ringkasan['jumlah_surat_tugas']) ?> dokumen terhubung</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
@@ -116,19 +110,15 @@ foreach ($dashboard['jadwal'] as $agenda) {
 
 <section class="secretariat-stats" aria-label="Ringkasan Hakim">
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-green" aria-hidden="true">▦</span>
         <span class="secretariat-stat-copy"><small>Jadwal mendatang</small><strong><?= number_format($ringkasan['jadwal_mendatang']) ?></strong><span>Penugasan Anda</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-gold" aria-hidden="true">◷</span>
         <span class="secretariat-stat-copy"><small>Menunggu konfirmasi</small><strong><?= number_format($ringkasan['menunggu_konfirmasi']) ?></strong><span>Perlu ditinjau</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-blue" aria-hidden="true">▤</span>
         <span class="secretariat-stat-copy"><small>Dokumen kegiatan</small><strong><?= number_format($ringkasan['jumlah_proposal'] + $ringkasan['jumlah_surat_tugas']) ?></strong><span>Proposal dan surat tugas</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-rose" aria-hidden="true">♧</span>
         <span class="secretariat-stat-copy"><small>Pengingat baru</small><strong><?= number_format($ringkasan['notifikasi_baru']) ?></strong><span>Belum dibaca</span></span>
     </article>
 </section>
@@ -168,7 +158,6 @@ foreach ($dashboard['jadwal'] as $agenda) {
     <article class="secretariat-panel hakim-calendar-panel" id="kalender">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Agenda bulanan</p><h2>Kalender Kegiatan</h2></div>
-            <span class="secretariat-heading-icon" aria-hidden="true">▦</span>
         </div>
         <div class="hakim-calendar-title"><?= e($namaBulan[(int) $awalBulan->format('n')]) ?> <?= e($awalBulan->format('Y')) ?></div>
         <div class="hakim-calendar-grid" aria-label="Kalender <?= e($namaBulan[(int) $awalBulan->format('n')]) ?>">
@@ -198,7 +187,6 @@ foreach ($dashboard['jadwal'] as $agenda) {
             <ul class="secretariat-notification-list">
                 <?php foreach ($notifikasi as $item): ?>
                     <li class="<?= $item['dibaca_at'] === null ? 'is-unread' : '' ?>">
-                        <span class="secretariat-notification-icon" aria-hidden="true">♧</span>
                         <div>
                             <strong><?= e($item['judul']) ?></strong>
                             <?php if ($item['pesan']): ?><p><?= e($item['pesan']) ?></p><?php endif; ?>
@@ -285,7 +273,7 @@ foreach ($dashboard['jadwal'] as $agenda) {
                         <?= csrf_field() ?>
                         <input type="hidden" name="penugasan_id" value="<?= (int) $penugasan['id'] ?>">
                         <input type="hidden" name="keputusan" value="<?= e($keputusan) ?>">
-                        <button class="<?= $keputusan === 'terima' ? 'secretariat-button' : 'button button-outline' ?>" type="submit"><?= e($label) ?></button>
+                        <button class="<?= $keputusan === 'terima' ? 'secretariat-button' : 'button button-danger' ?>" type="submit"><?= e($label) ?></button>
                     </form>
                 <?php endforeach; ?>
             </div>

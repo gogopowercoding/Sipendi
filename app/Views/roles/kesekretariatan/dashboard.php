@@ -29,32 +29,26 @@ $viewDescriptions = [
         </div>
     </div>
     <div class="secretariat-hero-visual" aria-hidden="true">
-        <div class="secretariat-hero-seal">S</div>
-        <span class="secretariat-hero-orbit secretariat-hero-orbit-one"></span>
-        <span class="secretariat-hero-orbit secretariat-hero-orbit-two"></span>
-        <div class="secretariat-hero-caption"><span>SIPENDI</span><small>Terintegrasi · Transparan · Akuntabel</small></div>
+        <div class="secretariat-hero-seal"><?= ui_icon('landmark') ?></div>
+        <div class="secretariat-hero-caption"><span>Pengadilan Negeri Yogyakarta</span><small>Bagian Kesekretariatan</small></div>
     </div>
 </section>
 
 <?php if ($activeView === 'overview'): ?>
 <section class="secretariat-quick-actions" aria-label="Akses cepat">
-    <a class="secretariat-quick-card quick-green" href="index.php?page=dashboard&amp;view=antrean">
-        <span class="secretariat-quick-icon" aria-hidden="true">▤</span>
+    <a class="secretariat-quick-card" href="index.php?page=dashboard&amp;view=antrean">
         <span><strong>Antrean Penempatan</strong><small>Periksa pengajuan yang telah disetujui</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-blue" href="index.php?page=dashboard&amp;view=jadwal">
-        <span class="secretariat-quick-icon" aria-hidden="true">▦</span>
+    <a class="secretariat-quick-card" href="index.php?page=dashboard&amp;view=jadwal">
         <span><strong>Jadwal Penempatan</strong><small>Pantau kegiatan yang sedang dan akan berjalan</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-gold" href="index.php?page=dashboard&amp;view=dokumen">
-        <span class="secretariat-quick-icon" aria-hidden="true">▧</span>
+    <a class="secretariat-quick-card" href="index.php?page=dashboard&amp;view=dokumen">
         <span><strong>Dokumen Terbaru</strong><small>Lihat dokumen dari pengajuan yang diproses</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
-    <a class="secretariat-quick-card quick-rose" href="index.php?page=dashboard&amp;view=notifikasi">
-        <span class="secretariat-quick-icon" aria-hidden="true">♧</span>
+    <a class="secretariat-quick-card" href="index.php?page=dashboard&amp;view=notifikasi">
         <span><strong>Notifikasi</strong><small><?= number_format($ringkasan['notifikasi_baru']) ?> pemberitahuan belum dibaca</small></span>
         <span class="secretariat-quick-arrow" aria-hidden="true">&rarr;</span>
     </a>
@@ -62,19 +56,15 @@ $viewDescriptions = [
 
 <section class="secretariat-stats" aria-label="Ringkasan Kepegawaian">
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-green" aria-hidden="true">▤</span>
         <span class="secretariat-stat-copy"><small>Menunggu penempatan</small><strong><?= number_format($ringkasan['menunggu_penempatan']) ?></strong><span>Pengajuan disetujui</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-blue" aria-hidden="true">▦</span>
         <span class="secretariat-stat-copy"><small>Penempatan aktif</small><strong><?= number_format($ringkasan['penempatan_aktif']) ?></strong><span>Sedang berlangsung</span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-gold" aria-hidden="true">◷</span>
         <span class="secretariat-stat-copy"><small>Penempatan tahun ini</small><strong><?= number_format($ringkasan['penempatan_tahun_ini']) ?></strong><span>Tahun <?= e($tahunIni) ?></span></span>
     </article>
     <article class="secretariat-stat">
-        <span class="secretariat-stat-icon stat-rose" aria-hidden="true">♧</span>
         <span class="secretariat-stat-copy"><small>Notifikasi baru</small><strong><?= number_format($ringkasan['notifikasi_baru']) ?></strong><span>Belum dibaca</span></span>
     </article>
 </section>
@@ -102,9 +92,13 @@ $viewDescriptions = [
                     <?php if ($item['unit_diminta']): ?><p><strong>Preferensi unit:</strong> <?= e($item['unit_diminta']) ?></p><?php endif; ?>
                     <?php if ($item['keterangan']): ?><p><?= nl2br(e($item['keterangan'])) ?></p><?php endif; ?>
 
-                    <form class="ops-form" method="post" action="index.php?page=dashboard&amp;view=antrean">
+                    <form class="ops-form ops-form-compact" method="post" action="index.php?page=dashboard&amp;view=antrean">
                         <?= csrf_field() ?>
                         <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
+                        <div class="ops-form-intro">
+                            <strong>Penempatan peserta</strong>
+                            <span>Pilih unit kerja untuk setiap peserta sebelum menerbitkan surat balasan.</span>
+                        </div>
                         <fieldset>
                             <legend>Pilih unit untuk setiap peserta</legend>
                             <div class="ops-participants">
@@ -124,11 +118,14 @@ $viewDescriptions = [
                                 <?php endforeach; ?>
                             </div>
                         </fieldset>
-                        <label>Catatan penempatan
+                        <label class="ops-form-full">Catatan penempatan
                             <textarea name="catatan" rows="2" maxlength="2000" placeholder="Opsional"></textarea>
                         </label>
                         <input type="hidden" name="aksi" value="tempatkan">
-                        <button class="secretariat-button ops-submit" type="submit">Tetapkan penempatan &amp; terbitkan surat balasan PDF</button>
+                        <div class="ops-form-actions">
+                            <small>Surat balasan PDF diterbitkan setelah penempatan berhasil.</small>
+                            <button class="secretariat-button ops-submit" type="submit">Tetapkan penempatan &amp; terbitkan surat balasan PDF</button>
+                        </div>
                     </form>
                 </article>
             <?php endforeach; ?>
@@ -142,13 +139,11 @@ $viewDescriptions = [
     <section class="secretariat-panel" id="notifikasi">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Informasi akun</p><h2>Notifikasi Terbaru</h2></div>
-            <span class="secretariat-heading-icon" aria-hidden="true">♧</span>
         </div>
         <?php if ($notifikasiTerbaru): ?>
             <ul class="secretariat-notification-list">
                 <?php foreach ($notifikasiTerbaru as $item): ?>
                     <li class="<?= $item['dibaca_at'] === null ? 'is-unread' : '' ?>">
-                        <span class="secretariat-notification-icon" aria-hidden="true"><?= $item['dibaca_at'] === null ? '•' : '✓' ?></span>
                         <div><strong><?= e($item['judul']) ?></strong>
                             <?php if ($item['pesan']): ?><p><?= e($item['pesan']) ?></p><?php endif; ?>
                             <small><?= e(tgl($item['created_at'])) ?></small>
@@ -173,7 +168,6 @@ $viewDescriptions = [
     <section class="secretariat-panel" id="jadwal">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Agenda berjalan</p><h2>Jadwal Penempatan</h2></div>
-            <span class="secretariat-heading-icon" aria-hidden="true">▦</span>
         </div>
         <?php if ($jadwalPenempatan): ?>
             <div class="secretariat-schedule-list">
@@ -211,13 +205,12 @@ $viewDescriptions = [
     <section class="secretariat-panel" id="rekap">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Layanan diproses</p><h2>Rekapitulasi <?= e($tahunIni) ?></h2></div>
-            <span class="secretariat-heading-icon" aria-hidden="true">▥</span>
         </div>
         <div class="secretariat-recap-list">
-            <div><span class="secretariat-recap-icon quick-green" aria-hidden="true">▤</span><span><strong>PKL / Magang</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['pkl_magang']) ?></b></div>
-            <div><span class="secretariat-recap-icon quick-gold" aria-hidden="true">⌕</span><span><strong>Penelitian / Riset</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['penelitian_riset']) ?></b></div>
-            <div><span class="secretariat-recap-icon quick-blue" aria-hidden="true">⌕</span><span><strong>Skripsi / Tugas Akhir</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['skripsi_ta']) ?></b></div>
-            <div><span class="secretariat-recap-icon quick-gold" aria-hidden="true">♧</span><span><strong>Narasumber</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['narasumber']) ?></b></div>
+            <div><span><strong>PKL / Magang</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['pkl_magang']) ?></b></div>
+            <div><span><strong>Penelitian / Riset</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['penelitian_riset']) ?></b></div>
+            <div><span><strong>Skripsi / Tugas Akhir</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['skripsi_ta']) ?></b></div>
+            <div><span><strong>Narasumber</strong><small>Pengajuan disetujui dan seterusnya</small></span><b><?= number_format($rekapLayanan['narasumber']) ?></b></div>
         </div>
     </section>
     <?php endif; ?>
@@ -226,7 +219,6 @@ $viewDescriptions = [
     <section class="secretariat-panel secretariat-documents" id="dokumen">
         <div class="secretariat-panel-heading">
             <div><p class="secretariat-eyebrow">Berkas pengajuan</p><h2>Dokumen Terbaru</h2></div>
-            <span class="secretariat-heading-icon" aria-hidden="true">▧</span>
         </div>
         <?php if ($dokumenTerbaru): ?>
             <div class="secretariat-table-wrap">

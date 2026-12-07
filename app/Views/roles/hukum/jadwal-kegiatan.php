@@ -7,7 +7,6 @@ unset($hukumHeroDescription);
 <section class="section secretariat-panel">
     <div class="secretariat-panel-heading">
         <div><p class="secretariat-eyebrow">Agenda berjalan dan mendatang</p><h2>Jadwal kegiatan</h2></div>
-        <span class="secretariat-heading-icon" aria-hidden="true">▦</span>
     </div>
     <?php if ($jadwal): ?>
         <div class="secretariat-table-wrap">
