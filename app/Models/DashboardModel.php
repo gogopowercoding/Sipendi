@@ -43,6 +43,18 @@ final class DashboardModel
         ];
     }
 
+    /** @return list<string> */
+    public static function jenisPengajuanPemohon(int $userId): array
+    {
+        return array_column(
+            Database::all(
+                'SELECT DISTINCT jenis FROM pengajuan WHERE pemohon_id = ?',
+                [$userId]
+            ),
+            'jenis'
+        );
+    }
+
     public static function hitungPenugasanHakim(int $userId): int
     {
         $row = Database::one(

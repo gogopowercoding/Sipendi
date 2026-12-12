@@ -11,6 +11,7 @@ final class PemohonController
             'title' => 'Dashboard Pemohon',
             'nama' => $user['nama'],
             'ringkasan' => DashboardModel::ringkasanPemohon((int) $user['id']),
+            'jenisPengajuanPemohon' => DashboardModel::jenisPengajuanPemohon((int) $user['id']),
             'pengajuanTerbaru' => PklModel::pengajuanPemohon((int) $user['id']),
             'suratBalasan' => DashboardModel::suratBalasanPemohon((int) $user['id']),
             'notifikasiTerbaru' => DashboardModel::notifikasiTerbaru((int) $user['id']),

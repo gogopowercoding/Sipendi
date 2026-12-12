@@ -174,6 +174,9 @@ final class HomeController
             'serviceType' => $jenis,
             'activePage' => $activePage,
             'isPemohon' => $isPemohon,
+            'jenisPengajuanPemohon' => $isPemohon
+                ? DashboardModel::jenisPengajuanPemohon((int) Auth::id())
+                : [],
             'profile' => $profile,
             'pengajuan' => $pengajuan,
             'error' => $error,

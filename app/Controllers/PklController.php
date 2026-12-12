@@ -146,6 +146,9 @@ final class PklController
             'activePage' => $activePage,
             'user' => $user,
             'isPemohon' => $isPemohon,
+            'jenisPengajuanPemohon' => $isPemohon
+                ? DashboardModel::jenisPengajuanPemohon((int) $user['id'])
+                : [],
             'isTamu' => $isTamu,
             'profile' => $profile,
             'pengajuanAktif' => $pengajuanAktif,
@@ -196,7 +199,6 @@ final class PklController
             !$dokumen
             || ($dokumen['jenis'] === 'surat_balasan'
                 && !in_array($dokumen['status'], ['ditempatkan', 'berjalan', 'selesai'], true))
-            || ($user['role'] === 'kesekretariatan' && $dokumen['jenis'] !== 'pkl_magang')
             || (
                 !in_array($user['role'], ['hukum', 'kesekretariatan'], true)
                 && ($user['role'] !== 'pemohon' || (int) $user['id'] !== (int) $dokumen['pemohon_id'])

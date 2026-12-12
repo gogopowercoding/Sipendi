@@ -100,6 +100,9 @@ final class Router
             case 'dokumen-balasan':
                 (new PemohonController())->dokumenBalasan();
                 return;
+            case 'chat-hakim':
+                (new ChatHakimController())->index();
+                return;
             case 'surat-balasan':
                 (new KesekretariatanController())->suratBalasan();
                 return;
