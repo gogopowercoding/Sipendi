@@ -186,4 +186,45 @@ final class PklModel
             'SELECT id, kode, nama FROM unit_penempatan WHERE aktif = 1 ORDER BY nama'
         );
     }
+
+    public static function unitDenganKuotaRentang(string $mulai, string $selesai): array
+    {
+        $units = self::unitAktif();
+        $awal = new DateTimeImmutable(substr($mulai, 0, 7) . '-01');
+        $akhir = new DateTimeImmutable(substr($selesai, 0, 7) . '-01');
+
+        foreach ($units as &$unit) {
+            $unit['sisa'] = null;
+            $unit['kuota_diatur'] = true;
+
+            for ($bulan = $awal; $bulan <= $akhir; $bulan = $bulan->modify('+1 month')) {
+                $kuota = Database::one(
+                    'SELECT sisa FROM v_kuota_unit WHERE unit_id = ? AND periode = ?',
+                    [(int) $unit['id'], $bulan->format('Y-m-01')]
+                );
+                if (!$kuota) {
+                    $unit['kuota_diatur'] = false;
+                    $unit['sisa'] = null;
+                    break;
+                }
+                $sisa = (int) $kuota['sisa'];
+                $unit['sisa'] = $unit['sisa'] === null ? $sisa : min((int) $unit['sisa'], $sisa);
+            }
+        }
+        unset($unit);
+
+        return $units;
+    }
+
+    public static function daftarKuota(): array
+    {
+        return Database::all(
+            'SELECT k.id, k.unit_id, k.periode, k.kuota, u.nama AS unit,
+                    COALESCE(v.sisa, k.kuota) AS sisa
+             FROM kuota_unit k
+             JOIN unit_penempatan u ON u.id = k.unit_id
+             LEFT JOIN v_kuota_unit v ON v.unit_id = k.unit_id AND v.periode = k.periode
+             ORDER BY k.periode DESC, u.nama'
+        );
+    }
 }

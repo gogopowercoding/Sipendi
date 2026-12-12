@@ -7,6 +7,7 @@ $viewDescriptions = [
     'dokumen' => 'Lihat dokumen terbaru dari pengajuan yang diproses.',
     'notifikasi' => 'Periksa pemberitahuan terbaru untuk akun Anda.',
     'rekap' => 'Lihat ringkasan layanan yang telah diproses tahun ini.',
+    'kuota' => 'Tambah atau ubah kuota magang untuk setiap divisi.',
 ];
 ?>
 <section class="secretariat-hero">
@@ -78,15 +79,20 @@ $viewDescriptions = [
             <span class="secretariat-count"><?= number_format($jumlahPerluPenempatan) ?> pengajuan</span>
         </div>
         <?php if ($antreanPenempatan): ?>
-            <?php foreach ($antreanPenempatan as $item): ?>
-                <article class="ops-card">
-                    <div class="ops-heading">
-                        <div>
-                            <p class="secretariat-eyebrow"><?= e($item['nomor_pengajuan']) ?></p>
-                            <h3><?= e($item['judul']) ?></h3>
+            <?php foreach ($antreanPenempatan as $index => $item): ?>
+                <details class="ops-card ops-queue-item">
+                    <summary>
+                        <span><strong><?= (int) $index + 1 ?>. <?= e($item['nomor_pengajuan']) ?></strong><small><?= e($item['nama_pemohon']) ?> · <?= e($item['instansi_asal']) ?></small></span>
+                        <span aria-hidden="true" class="ops-queue-chevron">&rsaquo;</span>
+                    </summary>
+                    <div class="ops-queue-detail">
+                        <div class="ops-heading">
+                            <div>
+                                <p class="secretariat-eyebrow"><?= e($item['nomor_pengajuan']) ?></p>
+                                <h3><?= e($item['judul']) ?></h3>
+                            </div>
+                            <span><?= e(tgl($item['tgl_mulai'])) ?> – <?= e(tgl($item['tgl_selesai'])) ?></span>
                         </div>
-                        <span><?= e(tgl($item['tgl_mulai'])) ?> – <?= e(tgl($item['tgl_selesai'])) ?></span>
-                    </div>
                     <p><strong>Pemohon:</strong> <?= e($item['nama_pemohon']) ?> · <?= e($item['email']) ?></p>
                     <p><strong>Asal:</strong> <?= e($item['instansi_asal']) ?> · <strong>Peserta:</strong> <?= (int) $item['jumlah_peserta'] ?></p>
                     <?php if ($item['unit_diminta']): ?><p><strong>Preferensi unit:</strong> <?= e($item['unit_diminta']) ?></p><?php endif; ?>
@@ -110,8 +116,15 @@ $viewDescriptions = [
                                         </span>
                                         <select name="peserta_unit[<?= (int) $peserta['id'] ?>]" required>
                                             <option value="">Pilih unit</option>
-                                            <?php foreach ($units as $unit): ?>
-                                                <option value="<?= (int) $unit['id'] ?>"><?= e($unit['nama']) ?></option>
+                                            <?php foreach ($item['units'] as $unit): ?>
+                                                <?php if (!$unit['kuota_diatur']): ?>
+                                                    <option value="<?= (int) $unit['id'] ?>" disabled><?= e($unit['nama']) ?> (kuota belum diatur)</option>
+                                                <?php else: ?>
+                                                    <option value="<?= (int) $unit['id'] ?>"
+                                                        data-unit-name="<?= e($unit['nama']) ?>"
+                                                        data-sisa="<?= (int) $unit['sisa'] ?>"
+                                                        <?= (int) $unit['sisa'] < 1 ? 'disabled' : '' ?>><?= e($unit['nama']) ?> (<?= (int) $unit['sisa'] ?> kuota tersedia)</option>
+                                                <?php endif; ?>
                                             <?php endforeach; ?>
                                         </select>
                                     </label>
@@ -127,7 +140,8 @@ $viewDescriptions = [
                             <button class="secretariat-button ops-submit" type="submit">Tetapkan penempatan &amp; terbitkan surat balasan PDF</button>
                         </div>
                     </form>
-                </article>
+                    </div>
+                </details>
             <?php endforeach; ?>
         <?php else: ?>
             <p class="secretariat-empty">Belum ada pengajuan yang menunggu penempatan.</p>
@@ -198,6 +212,64 @@ $viewDescriptions = [
         <?php else: ?>
             <p class="secretariat-empty">Belum ada penempatan aktif atau terjadwal.</p>
         <?php endif; ?>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($activeView === 'kuota'): ?>
+    <section class="secretariat-panel" id="kuota">
+        <div class="secretariat-panel-heading">
+            <div><p class="secretariat-eyebrow">Kapasitas divisi</p><h2>Kuota Magang</h2></div>
+        </div>
+        <form class="ops-form quota-form" method="post" action="index.php?page=dashboard&amp;view=kuota">
+            <?= csrf_field() ?>
+            <input type="hidden" name="aksi" value="simpan_kuota">
+            <div class="quota-form-grid">
+                <label>Unit / divisi
+                    <select name="unit_id" required>
+                        <option value="">Pilih unit</option>
+                        <?php foreach ($units as $unit): ?>
+                            <option value="<?= (int) $unit['id'] ?>"><?= e($unit['nama']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label>Periode
+                    <input type="month" name="periode" value="<?= e(date('Y-m')) ?>" required>
+                </label>
+                <label>Kuota tersedia
+                    <input type="number" name="kuota" min="0" max="100" value="0" required>
+                </label>
+            </div>
+            <div class="ops-form-actions">
+                <small>Kuota yang disimpan akan menggantikan kuota unit pada periode tersebut.</small>
+                <button class="secretariat-button ops-submit" type="submit">Simpan kuota</button>
+            </div>
+        </form>
+
+        <div class="secretariat-table-wrap quota-table-wrap">
+            <table class="secretariat-table">
+                <thead><tr><th>Unit / divisi</th><th>Periode</th><th>Kuota</th><th>Terisi</th><th>Sisa</th><th>Aksi</th></tr></thead>
+                <tbody>
+                <?php foreach ($daftarKuota as $item): ?>
+                    <tr>
+                        <td><strong><?= e($item['unit']) ?></strong></td>
+                        <td><?= e(date('F Y', strtotime((string) $item['periode']))) ?></td>
+                        <td><?= (int) $item['kuota'] ?></td>
+                        <td><?= max(0, (int) $item['kuota'] - (int) $item['sisa']) ?></td>
+                        <td><?= (int) $item['sisa'] ?></td>
+                        <td>
+                            <button class="button button-small button-outline quota-edit-button" type="button"
+                                data-unit="<?= (int) $item['unit_id'] ?>"
+                                data-period="<?= e(substr((string) $item['periode'], 0, 7)) ?>"
+                                data-kuota="<?= (int) $item['kuota'] ?>">Ubah</button>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$daftarKuota): ?>
+                    <tr><td colspan="6" class="secretariat-empty">Belum ada kuota yang ditetapkan.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </section>
     <?php endif; ?>
 

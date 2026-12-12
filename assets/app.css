@@ -80,6 +80,26 @@ nav a, .account a { color: var(--ink); font-size: .94rem; }
 .metric strong { display: block; font-size: 2rem; }
 .workflow-note { margin-top: 18px; }
 .ops-card { margin-bottom: 18px; }
+.ops-queue-item { padding: 0; overflow: hidden; }
+.ops-queue-item > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px;
+    cursor: pointer;
+    list-style: none;
+}
+.ops-queue-item > summary::-webkit-details-marker { display: none; }
+.ops-queue-item > summary span:first-child { display: grid; gap: 3px; }
+.ops-queue-item > summary strong { color: #173b36; }
+.ops-queue-item > summary small { color: var(--muted); }
+.ops-queue-chevron { font-size: 1.6rem; line-height: 1; transform: rotate(0deg); transition: transform .18s ease; }
+.ops-queue-item[open] .ops-queue-chevron { transform: rotate(90deg); }
+.ops-queue-detail { padding: 18px; border-top: 1px solid var(--line); }
+.quota-form { margin: 0 0 22px; padding: 18px; border: 1px solid #cbd5ce; border-radius: 8px; background: #fbfcfa; }
+.quota-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.quota-table-wrap { margin-top: 8px; }
 .ops-heading { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
 .ops-heading h3 { margin: 4px 0 10px; }
 .ops-form { display: grid; gap: 14px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -1301,6 +1321,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     .chat-conversations, .chat-thread { min-height: 0; }
     .chat-conversation-list { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
     .chat-messages { min-height: 220px; }
+    .quota-form-grid { grid-template-columns: 1fr; }
+    .ops-queue-detail { padding: 14px; }
 }
 .secretariat-dashboard-page .app-footer { margin-left: 248px; }
 .app-footer-content {

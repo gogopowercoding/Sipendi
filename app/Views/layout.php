@@ -69,6 +69,7 @@ $bodyClass = $isKesekretariatanDashboard
         ['view' => 'dokumen', 'label' => 'Dokumen Terbaru', 'icon' => 'folder'],
         ['view' => 'notifikasi', 'label' => 'Notifikasi', 'icon' => 'bell'],
         ['view' => 'rekap', 'label' => 'Rekapitulasi', 'icon' => 'chart'],
+        ['view' => 'kuota', 'label' => 'Kuota Magang', 'icon' => 'briefcase'],
     ];
     ?>
 <header class="secretariat-topbar">
@@ -162,6 +163,47 @@ $bodyClass = $isKesekretariatanDashboard
         filterSecretariatDashboard();
     });
     secretariatSearchInput.addEventListener('input', filterSecretariatDashboard);
+    document.querySelectorAll('.quota-edit-button').forEach((button) => {
+        button.addEventListener('click', () => {
+            const form = document.querySelector('.quota-form');
+            if (!form) return;
+            form.querySelector('[name="unit_id"]').value = button.dataset.unit;
+            form.querySelector('[name="periode"]').value = button.dataset.period;
+            form.querySelector('[name="kuota"]').value = button.dataset.kuota;
+            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            form.querySelector('[name="kuota"]').focus();
+        });
+    });
+
+    const placementSelects = Array.from(document.querySelectorAll('.ops-participant select[name^="peserta_unit"]'));
+
+    function updatePlacementQuotaLabels() {
+        const selectedByUnit = {};
+        placementSelects.forEach((select) => {
+            if (select.value !== '') {
+                selectedByUnit[select.value] = (selectedByUnit[select.value] || 0) + 1;
+            }
+        });
+
+        placementSelects.forEach((select) => {
+            Array.from(select.options).forEach((option) => {
+                if (option.value === '') return;
+
+                const baseQuota = Number(option.dataset.sisa);
+                if (!Number.isFinite(baseQuota)) return;
+
+                const selectedCount = selectedByUnit[option.value] || 0;
+                const available = Math.max(baseQuota - selectedCount, 0);
+                option.textContent = `${option.dataset.unitName} (${available} kuota tersedia)`;
+                option.disabled = available < 1 && option !== select.options[select.selectedIndex];
+            });
+        });
+    }
+
+    placementSelects.forEach((select) => {
+        select.addEventListener('change', updatePlacementQuotaLabels);
+    });
+    updatePlacementQuotaLabels();
 </script>
 <?php elseif ($isHukumPage || $isHakimPage): ?>
     <?php
