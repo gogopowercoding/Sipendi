@@ -218,7 +218,7 @@ $statusUrl = $isPemohon
                                 <input name="institusi" maxlength="150" autocomplete="organization" required value="<?= e((string) ($form['institusi'] ?? '')) ?>">
                             </label>
                         </div>
-                        <details class="pkl-form-optional" <?= array_intersect(['fakultas', 'program_studi', 'semester', 'alamat'], array_keys($form)) ? 'open' : '' ?>>
+                        <details class="pkl-form-optional" open>
                             <summary>Data pemohon lainnya (opsional)</summary>
                             <div class="pkl-form-grid">
                                 <label>Nomor telepon
@@ -231,7 +231,7 @@ $statusUrl = $isPemohon
                                     <input name="program_studi" maxlength="100" value="<?= e((string) ($form['program_studi'] ?? '')) ?>">
                                 </label>
                                 <label>Semester
-                                    <input type="number" name="semester" min="1" max="20" value="<?= e((string) ($form['semester'] ?? '')) ?>">
+                                    <input type="number" name="semester" min="1" max="16" value="<?= e((string) ($form['semester'] ?? '')) ?>">
                                 </label>
                                 <label class="pkl-form-wide">Alamat
                                     <textarea name="alamat" rows="2" maxlength="5000"><?= e((string) ($form['alamat'] ?? '')) ?></textarea>
@@ -259,10 +259,10 @@ $statusUrl = $isPemohon
                             <small>Termasuk Anda. Maksimal 100 orang.</small>
                         </label>
                         <label>Tanggal mulai *
-                            <input type="date" name="tgl_mulai" min="<?= e(date('Y-m-d')) ?>" required value="<?= e((string) ($form['tgl_mulai'] ?? '')) ?>">
+                            <input type="date" id="pkl-tgl-mulai" name="tgl_mulai" min="<?= e(date('Y-m-d')) ?>" required value="<?= e((string) ($form['tgl_mulai'] ?? '')) ?>">
                         </label>
                         <label>Tanggal selesai *
-                            <input type="date" name="tgl_selesai" min="<?= e(date('Y-m-d')) ?>" required value="<?= e((string) ($form['tgl_selesai'] ?? '')) ?>">
+                            <input type="date" id="pkl-tgl-selesai" name="tgl_selesai" required value="<?= e((string) ($form['tgl_selesai'] ?? '')) ?>">
                         </label>
                         <label class="pkl-form-wide">Preferensi unit (opsional)
                             <select name="unit_diminta_id">
@@ -304,6 +304,33 @@ $statusUrl = $isPemohon
                     <button class="button" type="submit">Kirim Permohonan</button>
                 </div>
             </form>
+            <script>
+                const pklStartDate = document.getElementById('pkl-tgl-mulai');
+                const pklEndDate = document.getElementById('pkl-tgl-selesai');
+                if (pklStartDate && pklEndDate) {
+                    const updatePklEndDateMin = () => {
+                        if (!pklStartDate.value) {
+                            pklEndDate.removeAttribute('min');
+                            return;
+                        }
+                        const [year, month, day] = pklStartDate.value.split('-').map(Number);
+                        const nextMonth = new Date(year, month, 1);
+                        const lastDay = new Date(year, month + 1, 0).getDate();
+                        nextMonth.setDate(Math.min(day, lastDay));
+                        const minimumDate = [
+                            nextMonth.getFullYear(),
+                            String(nextMonth.getMonth() + 1).padStart(2, '0'),
+                            String(nextMonth.getDate()).padStart(2, '0'),
+                        ].join('-');
+                        pklEndDate.min = minimumDate;
+                        if (pklEndDate.value && pklEndDate.value < minimumDate) {
+                            pklEndDate.value = '';
+                        }
+                    };
+                    pklStartDate.addEventListener('change', updatePklEndDateMin);
+                    updatePklEndDateMin();
+                }
+            </script>
         <?php endif; ?>
     </section>
 

@@ -249,8 +249,8 @@ final class PklController
         }
         if ($data['semester'] !== '') {
             $semester = filter_var($data['semester'], FILTER_VALIDATE_INT);
-            if ($semester === false || $semester < 1 || $semester > 20) {
-                throw new DomainException('Semester harus berupa angka antara 1 dan 20.');
+            if ($semester === false || $semester < 1 || $semester > 16) {
+                throw new DomainException('Semester harus berupa angka antara 1 dan 16.');
             }
             $data['semester'] = $semester;
         } else {
@@ -280,6 +280,9 @@ final class PklController
         }
         if (!$this->validDate($mulai) || !$this->validDate($selesai) || $mulai < date('Y-m-d') || $selesai < $mulai) {
             throw new DomainException('Tanggal mulai harus hari ini atau sesudahnya, dan tanggal selesai tidak boleh mendahului tanggal mulai.');
+        }
+        if ($selesai < $this->tanggalSatuBulanSetelah($mulai)) {
+            throw new DomainException('Periode PKL/Magang harus berlangsung minimal satu bulan.');
         }
         if ($jumlah === false || $jumlah < 1 || $jumlah > 100) {
             throw new DomainException('Jumlah peserta harus antara 1 dan 100 orang.');
@@ -357,6 +360,17 @@ final class PklController
     {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
         return $date !== false && $date->format('Y-m-d') === $value;
+    }
+
+    private function tanggalSatuBulanSetelah(string $tanggal): string
+    {
+        $tanggalMulai = new DateTimeImmutable($tanggal);
+        $bulanBerikutnya = $tanggalMulai->modify('first day of next month');
+        $hari = min((int) $tanggalMulai->format('j'), (int) $bulanBerikutnya->format('t'));
+
+        return $bulanBerikutnya
+            ->setDate((int) $bulanBerikutnya->format('Y'), (int) $bulanBerikutnya->format('n'), $hari)
+            ->format('Y-m-d');
     }
 
     private function nomorPengajuan(int $id): string

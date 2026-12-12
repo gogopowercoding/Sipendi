@@ -141,7 +141,7 @@
                                 <input name="institusi" maxlength="150" autocomplete="organization" required value="<?= e((string) ($form['institusi'] ?? '')) ?>">
                             </label>
                         </div>
-                        <details class="pkl-form-optional">
+                        <details class="pkl-form-optional" open>
                             <summary>Data pemohon lainnya (opsional)</summary>
                             <div class="pkl-form-grid">
                                 <label>Nomor telepon
@@ -154,7 +154,7 @@
                                     <input name="program_studi" maxlength="100" value="<?= e((string) ($form['program_studi'] ?? '')) ?>">
                                 </label>
                                 <label>Semester
-                                    <input type="number" name="semester" min="1" max="20" value="<?= e((string) ($form['semester'] ?? '')) ?>">
+                                    <input type="number" name="semester" min="1" max="16" value="<?= e((string) ($form['semester'] ?? '')) ?>">
                                 </label>
                                 <label class="pkl-form-wide">Alamat
                                     <textarea name="alamat" rows="2" maxlength="5000"><?= e((string) ($form['alamat'] ?? '')) ?></textarea>

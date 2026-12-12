@@ -223,8 +223,8 @@ final class HomeController
         }
         if ($data['semester'] !== '') {
             $semester = filter_var($data['semester'], FILTER_VALIDATE_INT);
-            if ($semester === false || $semester < 1 || $semester > 20) {
-                throw new DomainException('Semester harus berupa angka antara 1 dan 20.');
+            if ($semester === false || $semester < 1 || $semester > 16) {
+                throw new DomainException('Semester harus berupa angka antara 1 dan 16.');
             }
             $data['semester'] = $semester;
         } else {
