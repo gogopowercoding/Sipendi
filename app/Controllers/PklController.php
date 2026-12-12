@@ -19,15 +19,6 @@ final class PklController
 
         $profile = $isPemohon ? PklModel::profilPemohon((int) $user['id']) : null;
         $pengajuan = $isPemohon ? PklModel::pengajuanPemohon((int) $user['id']) : [];
-        $pengajuanAktif = $isPemohon ? PklModel::pengajuanAktifPemohon((int) $user['id']) : null;
-        $pengajuanAktifTamu = null;
-        $idPengajuanTamu = filter_var($_SESSION['pkl_pengajuan_tamu_id'] ?? null, FILTER_VALIDATE_INT);
-        if ($isTamu && $idPengajuanTamu !== false && $idPengajuanTamu > 0) {
-            $pengajuanAktifTamu = PklModel::pengajuanAktifTamu($idPengajuanTamu);
-            if ($pengajuanAktifTamu === null) {
-                unset($_SESSION['pkl_pengajuan_tamu_id']);
-            }
-        }
         $error = null;
         $form = $_POST;
         $hasilTamu = $_SESSION['pkl_hasil_tamu'] ?? null;
@@ -39,9 +30,6 @@ final class PklController
             try {
                 if (!$isPemohon && !$isTamu) {
                     throw new DomainException('Keluar dari akun internal untuk mengajukan sebagai pemohon tamu.');
-                }
-                if ($pengajuanAktif || $pengajuanAktifTamu) {
-                    throw new DomainException('Anda masih memiliki permohonan PKL/Magang yang sedang diproses atau sudah disetujui.');
                 }
                 if ($isPemohon && !$profile) {
                     throw new DomainException('Profil pemohon belum tersedia. Hubungi pengelola SIPENDI untuk melengkapi data profil.');
@@ -84,14 +72,12 @@ final class PklController
                     $data['peserta'],
                     $dokumen
                 );
-                $_SESSION['pkl_pengajuan_tamu_id'] = $hasilTamu['id'];
                 $_SESSION['pkl_hasil_tamu'] = $hasilTamu;
                 redirect('pkl', ['view' => 'formulir']);
             } catch (DomainException | InvalidArgumentException $e) {
                 $error = $e->getMessage();
                 if ($isPemohon) {
                     $pengajuan = PklModel::pengajuanPemohon((int) $user['id']);
-                    $pengajuanAktif = PklModel::pengajuanAktifPemohon((int) $user['id']);
                 }
             }
         }
@@ -151,7 +137,6 @@ final class PklController
                 : [],
             'isTamu' => $isTamu,
             'profile' => $profile,
-            'pengajuanAktif' => $pengajuanAktif,
             'bulan' => $bulan,
             'bulanSebelumnya' => $bulanSebelumnya,
             'bulanBerikutnya' => $bulanBerikutnya,
@@ -163,7 +148,6 @@ final class PklController
             'units' => PklModel::unitAktif(),
             'pesertaAktif' => PklModel::pesertaAktif(date('Y-m-d')),
             'pengajuan' => $pengajuan,
-            'pengajuanAktifTamu' => $pengajuanAktifTamu,
             'hasilTamu' => $hasilTamu,
             'error' => $error,
             'form' => $form,
@@ -308,10 +292,22 @@ final class PklController
             throw new DomainException('Pilih jenjang pendidikan yang tersedia.');
         }
 
-        $units = array_column(PklModel::unitAktif(), 'id');
-        if ($unitId !== '' && (!ctype_digit($unitId) || !in_array((int) $unitId, array_map('intval', $units), true))) {
+        $units = PklModel::unitAktif();
+        $unitIds = array_map('intval', array_column($units, 'id'));
+        if ($unitId !== '' && (!ctype_digit($unitId) || !in_array((int) $unitId, $unitIds, true))) {
             throw new DomainException('Unit penempatan yang dipilih tidak valid.');
         }
+        $unitTerpilih = null;
+        foreach ($units as $unit) {
+            if ($unitId !== '' && (int) $unit['id'] === (int) $unitId) {
+                $unitTerpilih = $unit;
+                break;
+            }
+        }
+        $kodeUnitPendampingHakim = ['PIDANA', 'PERDATA', 'PHI', 'TIPIKOR'];
+        $butuhPendampingan = $unitTerpilih !== null
+            && in_array($unitTerpilih['kode'], $kodeUnitPendampingHakim, true);
+        $bidangPendampingan = $butuhPendampingan ? $unitTerpilih['nama'] : null;
 
         $anggota = [];
         $baris = preg_split('/\R/u', trim((string) ($_POST['anggota'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
@@ -346,6 +342,8 @@ final class PklController
             'detail' => [
                 'jenjang' => $jenjang,
                 'unit_diminta_id' => $unitId !== '' ? (int) $unitId : null,
+                'butuh_pendampingan_hakim' => $butuhPendampingan,
+                'bidang_pendampingan' => $bidangPendampingan,
             ],
             'peserta' => array_merge([[
                 'nama' => $profile['nama'],

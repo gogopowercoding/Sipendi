@@ -27,6 +27,15 @@
             <p><strong><?= e($pengajuan['judul']) ?></strong></p>
             <p>Periode: <?= e(tgl($pengajuan['tgl_mulai'])) ?> – <?= e(tgl($pengajuan['tgl_selesai'])) ?></p>
             <p>Status: <?= badge($pengajuan['status']) ?></p>
+            <?php if (!empty($pengajuan['butuh_pendampingan_hakim'])): ?>
+                <p><strong>Hakim pendamping:</strong>
+                    <?php if ($pengajuan['hakim_pendamping']): ?>
+                        <?= e($pengajuan['hakim_pendamping']) ?> · <?= e($pengajuan['status_pendamping'] === 'dikonfirmasi' ? 'Dikonfirmasi' : 'Menunggu konfirmasi') ?>
+                    <?php else: ?>
+                        Menunggu penunjukan setelah penempatan.
+                    <?php endif; ?>
+                </p>
+            <?php endif; ?>
             <?php if ($pengajuan['status'] === 'ditolak'): ?>
                 <p><strong>Alasan penolakan:</strong>
                     <?= $pengajuan['catatan_keputusan'] !== null && trim($pengajuan['catatan_keputusan']) !== ''

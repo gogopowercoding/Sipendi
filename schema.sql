@@ -200,6 +200,8 @@ CREATE TABLE pengajuan_pkl (
   pengajuan_id   INT UNSIGNED PRIMARY KEY,
   jenjang        ENUM('smk','d3','d4','s1','s2','lainnya') NOT NULL DEFAULT 's1',
   unit_diminta_id SMALLINT UNSIGNED NULL COMMENT 'preferensi pemohon; keputusan akhir di penempatan',
+  butuh_pendampingan_hakim TINYINT(1) NOT NULL DEFAULT 0,
+  bidang_pendampingan VARCHAR(150) NULL,
   CONSTRAINT fk_ppkl_pj   FOREIGN KEY (pengajuan_id)    REFERENCES pengajuan(id) ON DELETE CASCADE,
   CONSTRAINT fk_ppkl_unit FOREIGN KEY (unit_diminta_id) REFERENCES unit_penempatan(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;

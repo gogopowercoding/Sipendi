@@ -58,6 +58,7 @@ final class HukumModel
         return Database::all(
             "SELECT pj.id, pj.nomor_pengajuan, pj.jenis, pj.judul, pj.instansi_asal,
                     pj.tgl_mulai, pj.tgl_selesai, pj.status,
+                    pkl.bidang_pendampingan,
                     COALESCE((
                         SELECT GROUP_CONCAT(
                             DISTINCT CONCAT(h.nama_lengkap, ' (', ph.peran, ' · ', ph.status, ')')
@@ -73,9 +74,20 @@ final class HukumModel
                         WHERE ph.pengajuan_id = pj.id
                           AND ph.status = 'dikonfirmasi'
                           AND ph.peran <> 'informasi'
-                    ) AS ada_hakim_dikonfirmasi
+                    ) AS ada_hakim_dikonfirmasi,
+                    EXISTS(
+                        SELECT 1
+                        FROM penugasan_hakim ph
+                        WHERE ph.pengajuan_id = pj.id
+                          AND ph.peran = 'pendamping_pkl'
+                          AND ph.status NOT IN ('ditolak', 'dibatalkan')
+                    ) AS ada_pendamping_aktif
              FROM pengajuan pj
-             WHERE pj.jenis <> 'pkl_magang'
+             LEFT JOIN pengajuan_pkl pkl ON pkl.pengajuan_id = pj.id
+             WHERE (
+                   pj.jenis <> 'pkl_magang'
+                   OR (pkl.butuh_pendampingan_hakim = 1 AND pj.status = 'ditempatkan')
+             )
                AND pj.status IN ('disetujui', 'ditempatkan')
              ORDER BY pj.diajukan_at, pj.id"
         );

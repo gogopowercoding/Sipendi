@@ -62,36 +62,26 @@ final class PklModel
     {
         return Database::all(
             "SELECT pj.id, pj.nomor_pengajuan, pj.judul, pj.tgl_mulai, pj.tgl_selesai, pj.status, pj.created_at,
-                    vh.catatan AS catatan_keputusan
+                    vh.catatan AS catatan_keputusan, pkl.butuh_pendampingan_hakim,
+                    (SELECT h.nama_lengkap
+                     FROM penugasan_hakim ph
+                     JOIN hakim h ON h.id = ph.hakim_id
+                     WHERE ph.pengajuan_id = pj.id AND ph.peran = 'pendamping_pkl'
+                       AND ph.status NOT IN ('ditolak', 'dibatalkan')
+                     ORDER BY ph.id DESC LIMIT 1) AS hakim_pendamping,
+                    (SELECT ph.status
+                     FROM penugasan_hakim ph
+                     WHERE ph.pengajuan_id = pj.id AND ph.peran = 'pendamping_pkl'
+                       AND ph.status NOT IN ('ditolak', 'dibatalkan')
+                     ORDER BY ph.id DESC LIMIT 1) AS status_pendamping
              FROM pengajuan pj
+             LEFT JOIN pengajuan_pkl pkl ON pkl.pengajuan_id = pj.id
              LEFT JOIN verifikasi_hukum vh ON vh.id = (
                  SELECT MAX(v.id) FROM verifikasi_hukum v WHERE v.pengajuan_id = pj.id
              )
              WHERE pj.pemohon_id = ? AND pj.jenis = 'pkl_magang'
              ORDER BY pj.created_at DESC LIMIT 10",
             [$userId]
-        );
-    }
-
-    public static function pengajuanAktifPemohon(int $userId): ?array
-    {
-        return Database::one(
-            "SELECT id, nomor_pengajuan, status FROM pengajuan
-             WHERE pemohon_id = ? AND jenis = 'pkl_magang'
-               AND status NOT IN ('ditolak', 'dibatalkan')
-             ORDER BY created_at DESC LIMIT 1",
-            [$userId]
-        );
-    }
-
-    public static function pengajuanAktifTamu(int $pengajuanId): ?array
-    {
-        return Database::one(
-            "SELECT id, nomor_pengajuan, status FROM pengajuan
-             WHERE id = ? AND jenis = 'pkl_magang'
-               AND status NOT IN ('ditolak', 'dibatalkan')
-             LIMIT 1",
-            [$pengajuanId]
         );
     }
 
@@ -102,9 +92,19 @@ final class PklModel
                     pj.tgl_mulai, pj.tgl_selesai, pj.jumlah_peserta, pj.keterangan, pj.status,
                     COALESCE(t.nama, u.nama, pj.instansi_asal) AS nama_pemohon,
                     COALESCE(t.email, u.email) AS email,
-                    up.nama AS unit_diminta
+                    COALESCE(t.no_hp, u.no_hp) AS no_hp,
+                    COALESCE(t.jenis_pemohon, pp.jenis_pemohon) AS jenis_pemohon,
+                    COALESCE(t.no_identitas, pp.no_identitas) AS no_identitas,
+                    COALESCE(t.institusi, pp.institusi, pj.instansi_asal) AS institusi_pemohon,
+                    COALESCE(t.fakultas, pp.fakultas) AS fakultas,
+                    COALESCE(t.program_studi, pp.program_studi) AS program_studi,
+                    COALESCE(t.semester, pp.semester) AS semester,
+                    COALESCE(t.alamat, pp.alamat) AS alamat,
+                    up.nama AS unit_diminta,
+                    pkl.butuh_pendampingan_hakim, pkl.bidang_pendampingan
              FROM pengajuan pj
              LEFT JOIN users u ON u.id = pj.pemohon_id
+             LEFT JOIN profil_pemohon pp ON pp.user_id = pj.pemohon_id
              LEFT JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
              LEFT JOIN pengajuan_pkl pkl ON pkl.pengajuan_id = pj.id
              LEFT JOIN unit_penempatan up ON up.id = pkl.unit_diminta_id
@@ -144,7 +144,7 @@ final class PklModel
     public static function dokumenPengajuan(int $pengajuanId): array
     {
         return Database::all(
-            "SELECT d.id, d.nama_asli, d.ukuran_byte, d.mime
+            "SELECT d.id, d.nama_asli, d.jenis, d.ukuran_byte, d.mime
              FROM pengajuan_dokumen d
              JOIN pengajuan pj ON pj.id = d.pengajuan_id
              WHERE d.pengajuan_id = ?
@@ -183,7 +183,7 @@ final class PklModel
     public static function unitAktif(): array
     {
         return Database::all(
-            'SELECT id, nama FROM unit_penempatan WHERE aktif = 1 ORDER BY nama'
+            'SELECT id, kode, nama FROM unit_penempatan WHERE aktif = 1 ORDER BY nama'
         );
     }
 }

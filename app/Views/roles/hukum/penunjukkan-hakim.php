@@ -20,6 +20,7 @@ unset($hukumHeroDescription);
                 <span><?= e(tgl($item['tgl_mulai'])) ?> – <?= e(tgl($item['tgl_selesai'])) ?></span>
             </div>
             <p><strong>Instansi:</strong> <?= e($item['instansi_asal']) ?></p>
+            <?php if ($item['jenis'] === 'pkl_magang'): ?><p><strong>Bidang pendampingan:</strong> <?= e($item['bidang_pendampingan']) ?></p><?php endif; ?>
             <p><strong>Hakim yang telah ditunjuk:</strong> <?= e($item['hakim_ditunjuk']) ?></p>
             <div class="ops-documents">
                 <strong>Dokumen pengajuan</strong>
@@ -52,14 +53,14 @@ unset($hukumHeroDescription);
                     </div>
                 </form>
             <?php endif; ?>
-            <?php if ($hakim): ?>
+            <?php if ($hakim && ($item['jenis'] !== 'pkl_magang' || !$item['ada_pendamping_aktif'])): ?>
                 <form class="ops-form ops-form-compact" method="post" action="index.php?page=hukum-penunjukkan-hakim">
                     <?= csrf_field() ?>
                     <input type="hidden" name="aksi" value="tunjuk_hakim">
                     <input type="hidden" name="pengajuan_id" value="<?= (int) $item['id'] ?>">
                     <div class="ops-form-intro">
                         <strong>Penunjukkan hakim</strong>
-                        <span>Pilih hakim dan peran sesuai kebutuhan kegiatan.</span>
+                        <span><?= $item['jenis'] === 'pkl_magang' ? 'Tunjuk hakim pendamping sesuai bidang yang diminta.' : 'Pilih hakim dan peran sesuai kebutuhan kegiatan.' ?></span>
                     </div>
                     <label>Hakim
                         <select name="hakim_id" required>
@@ -72,9 +73,13 @@ unset($hukumHeroDescription);
                     <label>Peran
                         <select name="peran" required>
                             <option value="">Pilih peran</option>
-                            <option value="pembimbing">Pembimbing</option>
-                            <option value="narasumber">Narasumber</option>
-                            <option value="pemateri">Pemateri</option>
+                            <?php if ($item['jenis'] === 'pkl_magang'): ?>
+                                <option value="pendamping_pkl">Pendamping PKL / Magang</option>
+                            <?php else: ?>
+                                <option value="pembimbing">Pembimbing</option>
+                                <option value="narasumber">Narasumber</option>
+                                <option value="pemateri">Pemateri</option>
+                            <?php endif; ?>
                         </select>
                     </label>
                     <div class="ops-form-actions">
@@ -82,8 +87,10 @@ unset($hukumHeroDescription);
                         <button class="button" type="submit">Simpan penunjukkan</button>
                     </div>
                 </form>
-            <?php else: ?>
+            <?php elseif (!$hakim): ?>
                 <p class="secretariat-empty">Belum ada hakim aktif yang dapat dipilih.</p>
+            <?php elseif ($item['jenis'] === 'pkl_magang'): ?>
+                <p class="secretariat-empty">Hakim pendamping sudah ditunjuk. Pengajuan tetap terlihat untuk memantau konfirmasi.</p>
             <?php endif; ?>
         </article>
     <?php endforeach; ?>

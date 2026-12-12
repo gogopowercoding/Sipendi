@@ -91,6 +91,12 @@ nav a, .account a { color: var(--ink); font-size: .94rem; }
 .ops-participant span, .ops-participant small { display: block; }
 .ops-participant small { color: var(--muted); font-weight: 400; }
 .ops-documents { display: grid; gap: 5px; }
+.ops-document-open { width: fit-content; }
+.ops-applicant-details { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.ops-applicant-details > summary { color: var(--blue); font-weight: 700; cursor: pointer; }
+.ops-applicant-details dl { display: grid; grid-template-columns: minmax(130px, .35fr) minmax(0, 1fr); gap: 7px 14px; margin: 12px 0 2px; }
+.ops-applicant-details dt { color: var(--muted); }
+.ops-applicant-details dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .rejection-reason { margin-top: 6px; color: #842029; font-size: .86rem; }
 .rejection-reason summary { cursor: pointer; font-weight: 700; }
 .rejection-reason p { margin: 4px 0 0; white-space: normal; }

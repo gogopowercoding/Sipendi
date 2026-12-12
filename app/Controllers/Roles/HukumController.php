@@ -444,8 +444,9 @@ final class HukumController
             exit('Dokumen tidak ditemukan.');
         }
 
+        $disposition = ($_GET['preview'] ?? '') === '1' ? 'inline' : 'attachment';
         header('Content-Type: ' . $dokumen['mime']);
-        header('Content-Disposition: attachment; filename*=UTF-8\'\'' . rawurlencode($dokumen['nama_asli']));
+        header('Content-Disposition: ' . $disposition . '; filename*=UTF-8\'\'' . rawurlencode($dokumen['nama_asli']));
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: private, no-store');
         if (readfile($path) === false) {

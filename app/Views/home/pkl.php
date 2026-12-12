@@ -179,35 +179,6 @@ $statusUrl = $isPemohon
         </div>
         <?php if (!$isPemohon && !$isTamu): ?>
             <div class="pkl-callout"><strong>Silakan keluar dari akun internal.</strong><p>Pengajuan PKL/Magang dilakukan oleh pemohon atau sebagai pengunjung.</p></div>
-        <?php elseif ($isPemohon && $pengajuanAktif): ?>
-            <div class="pkl-callout pkl-callout-active">
-                <div class="pkl-callout-copy">
-                    <span class="pkl-callout-label">Status permohonan</span>
-                    <strong>Formulir pengajuan sedang dinonaktifkan</strong>
-                    <?php if (in_array($pengajuanAktif['status'], ['ditempatkan', 'berjalan', 'selesai'], true)): ?>
-                        <p>Permohonan <strong><?= e($pengajuanAktif['nomor_pengajuan']) ?></strong> telah ditempatkan dan surat balasannya tersedia. Formulir dapat diajukan kembali jika permohonan ditolak.</p>
-                    <?php else: ?>
-                        <p>Permohonan <?= e($pengajuanAktif['nomor_pengajuan']) ?> berstatus
-                            <strong><?= e(STATUS_LABEL[$pengajuanAktif['status']] ?? $pengajuanAktif['status']) ?></strong>.
-                            Formulir dapat diajukan kembali jika permohonan ditolak.</p>
-                    <?php endif; ?>
-                </div>
-                <?php if (in_array($pengajuanAktif['status'], ['ditempatkan', 'berjalan', 'selesai'], true)): ?>
-                    <a class="button pkl-action-button" href="index.php?page=surat-balasan&amp;id=<?= (int) $pengajuanAktif['id'] ?>">
-                        Buka Surat Balasan <span aria-hidden="true">&rarr;</span>
-                    </a>
-                <?php endif; ?>
-            </div>
-        <?php elseif (!$isPemohon && $pengajuanAktifTamu): ?>
-            <div class="pkl-callout pkl-callout-active">
-                <div class="pkl-callout-copy">
-                    <span class="pkl-callout-label">Status permohonan</span>
-                    <strong>Formulir pengajuan sedang dinonaktifkan</strong>
-                    <p>Permohonan <?= e($pengajuanAktifTamu['nomor_pengajuan']) ?> berstatus
-                        <strong><?= e(STATUS_LABEL[$pengajuanAktifTamu['status']] ?? $pengajuanAktifTamu['status']) ?></strong>.
-                        Formulir tersedia kembali jika permohonan ditolak.</p>
-                </div>
-            </div>
         <?php elseif ($isPemohon && !$profile): ?>
             <div class="pkl-callout"><strong>Profil pemohon belum lengkap.</strong><p>Hubungi pengelola SIPENDI untuk melengkapi data identitas dan institusi sebelum mengajukan.</p></div>
         <?php else: ?>
@@ -300,7 +271,7 @@ $statusUrl = $isPemohon
                                     <option value="<?= (int) $unit['id'] ?>" <?= (string) ($form['unit_diminta_id'] ?? '') === (string) $unit['id'] ? 'selected' : '' ?>><?= e($unit['nama']) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <small>Unit penempatan akhir ditentukan setelah permohonan diperiksa.</small>
+                            <small>Unit akhir ditentukan setelah permohonan diperiksa. Pilihan Pidana, Perdata, PHI, dan Tipikor otomatis memerlukan pendampingan hakim.</small>
                         </label>
                     </div>
                 </fieldset>
@@ -386,6 +357,15 @@ $statusUrl = $isPemohon
                                             ? nl2br(e($item['catatan_keputusan']))
                                             : 'Alasan penolakan belum dicatat. Silakan hubungi Bagian Hukum.' ?></p>
                                     </details>
+                                <?php endif; ?>
+                                <?php if (!empty($item['butuh_pendampingan_hakim'])): ?>
+                                    <p><strong>Hakim pendamping:</strong>
+                                        <?php if ($item['hakim_pendamping']): ?>
+                                            <?= e($item['hakim_pendamping']) ?> · <?= e($item['status_pendamping'] === 'dikonfirmasi' ? 'Dikonfirmasi' : 'Menunggu konfirmasi') ?>
+                                        <?php else: ?>
+                                            Menunggu penunjukan setelah penempatan.
+                                        <?php endif; ?>
+                                    </p>
                                 <?php endif; ?>
                             </td>
                             <td>

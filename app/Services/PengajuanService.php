@@ -83,34 +83,6 @@ final class PengajuanService
         $filePaths = [];
         try {
             $nomor = self::nomorBaru($jenis);
-            if ($jenis === 'pkl_magang' && $pemohonId !== null) {
-                Database::one('SELECT id FROM users WHERE id = ? FOR UPDATE', [$pemohonId]);
-                $aktif = Database::one(
-                    "SELECT id FROM pengajuan
-                     WHERE pemohon_id = ? AND jenis = 'pkl_magang'
-                       AND status NOT IN ('ditolak', 'dibatalkan')
-                     LIMIT 1",
-                    [$pemohonId]
-                );
-                if ($aktif) {
-                    throw new DomainException('Anda masih memiliki permohonan PKL/Magang yang sedang diproses atau sudah disetujui.');
-                }
-            }
-            if ($jenis === 'pkl_magang' && $pemohonTamu !== null) {
-                $aktif = Database::one(
-                    "SELECT pj.id
-                     FROM pengajuan pj
-                     LEFT JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
-                     LEFT JOIN users u ON u.id = pj.pemohon_id
-                     WHERE COALESCE(t.email, u.email) = ? AND pj.jenis = 'pkl_magang'
-                       AND pj.status NOT IN ('ditolak', 'dibatalkan')
-                     LIMIT 1",
-                    [$pemohonTamu['email']]
-                );
-                if ($aktif) {
-                    throw new DomainException('Email ini masih memiliki permohonan PKL/Magang yang sedang diproses atau sudah disetujui.');
-                }
-            }
             $id = Database::insert(
                 'INSERT INTO pengajuan (nomor_pengajuan, pemohon_id, jenis, instansi_asal, judul, tgl_mulai, tgl_selesai,
                                         jumlah_peserta, keterangan, status, diajukan_at)
@@ -177,7 +149,18 @@ final class PengajuanService
         }
         $data = Database::one(
             'SELECT pj.nomor_pengajuan, pj.judul, pj.status, pj.tgl_mulai, pj.tgl_selesai,
-                    t.email, t.kode_akses_hash,
+                    t.email, t.kode_akses_hash, pkl.butuh_pendampingan_hakim,
+                    (SELECT h.nama_lengkap
+                     FROM penugasan_hakim ph
+                     JOIN hakim h ON h.id = ph.hakim_id
+                     WHERE ph.pengajuan_id = pj.id AND ph.peran = \'pendamping_pkl\'
+                       AND ph.status NOT IN (\'ditolak\', \'dibatalkan\')
+                     ORDER BY ph.id DESC LIMIT 1) AS hakim_pendamping,
+                    (SELECT ph.status
+                     FROM penugasan_hakim ph
+                     WHERE ph.pengajuan_id = pj.id AND ph.peran = \'pendamping_pkl\'
+                       AND ph.status NOT IN (\'ditolak\', \'dibatalkan\')
+                     ORDER BY ph.id DESC LIMIT 1) AS status_pendamping,
                     (SELECT vh.catatan
                      FROM verifikasi_hukum vh
                      WHERE vh.pengajuan_id = pj.id AND vh.keputusan = \'tolak\'
@@ -185,6 +168,7 @@ final class PengajuanService
                      LIMIT 1) AS catatan_keputusan
              FROM pengajuan pj
              JOIN pengajuan_pemohon_tamu t ON t.pengajuan_id = pj.id
+             LEFT JOIN pengajuan_pkl pkl ON pkl.pengajuan_id = pj.id
              WHERE pj.nomor_pengajuan = ? AND pj.pemohon_id IS NULL',
             [$nomorPengajuan]
         );
@@ -351,10 +335,10 @@ final class PengajuanService
 
     public static function verifikasiHukum(int $id, int $verifikatorId, string $keputusan, ?string $catatan): void
     {
-        if (!in_array($keputusan, ['setuju', 'proses', 'tolak'], true)) throw new InvalidArgumentException('Keputusan tidak valid.');
-        if ($keputusan !== 'setuju' && trim((string) $catatan) === '') throw new DomainException('Catatan wajib diisi untuk keputusan proses/tolak.');
+        if (!in_array($keputusan, ['setuju', 'tolak'], true)) throw new InvalidArgumentException('Keputusan tidak valid.');
+        if ($keputusan === 'tolak' && trim((string) $catatan) === '') throw new DomainException('Catatan wajib diisi untuk penolakan.');
 
-        $statusBaru = ['setuju' => 'disetujui', 'proses' => 'dalam_proses', 'tolak' => 'ditolak'][$keputusan];
+        $statusBaru = ['setuju' => 'disetujui', 'tolak' => 'ditolak'][$keputusan];
         self::transaksi(function () use ($id, $verifikatorId, $keputusan, $catatan, $statusBaru) {
             $pj = self::kunci($id);
             self::ubahStatus($id, $pj['status'], $statusBaru, $verifikatorId, $catatan);
@@ -493,27 +477,66 @@ final class PengajuanService
 
     public static function tunjukHakim(int $id, int $hakimId, string $peran, int $petugasId): void
     {
-        if (!in_array($peran, ['pembimbing', 'narasumber', 'pemateri'], true)) throw new InvalidArgumentException('Peran tidak valid.');
+        if (!in_array($peran, ['pembimbing', 'narasumber', 'pemateri', 'pendamping_pkl'], true)) throw new InvalidArgumentException('Peran tidak valid.');
 
         self::transaksi(function () use ($id, $hakimId, $peran, $petugasId) {
             $pj = self::kunci($id);
             if ($pj['jenis'] === 'pkl_magang') {
-                throw new DomainException('Penugasan hakim manual hanya tersedia untuk Riset, Skripsi/Tugas Akhir, dan Narasumber.');
+                if ($peran !== 'pendamping_pkl') {
+                    throw new DomainException('Untuk PKL/Magang, hakim hanya dapat ditunjuk sebagai pendamping.');
+                }
+                if ($pj['status'] !== 'ditempatkan') {
+                    throw new DomainException('Hakim pendamping hanya dapat ditunjuk setelah penempatan PKL/Magang ditetapkan.');
+                }
+                $permintaan = Database::one(
+                    'SELECT bidang_pendampingan
+                     FROM pengajuan_pkl
+                     WHERE pengajuan_id = ? AND butuh_pendampingan_hakim = 1',
+                    [$id]
+                );
+                if (!$permintaan || trim((string) $permintaan['bidang_pendampingan']) === '') {
+                    throw new DomainException('Pengajuan ini tidak meminta pendampingan hakim.');
+                }
+                $penugasanAktif = Database::one(
+                    "SELECT id FROM penugasan_hakim
+                     WHERE pengajuan_id = ? AND peran = 'pendamping_pkl'
+                       AND status NOT IN ('ditolak', 'dibatalkan')
+                     LIMIT 1 FOR UPDATE",
+                    [$id]
+                );
+                if ($penugasanAktif) {
+                    throw new DomainException('Hakim pendamping untuk pengajuan ini sudah ditunjuk.');
+                }
+                $catatan = 'Bidang pendampingan: ' . $permintaan['bidang_pendampingan'];
+            } else {
+                if ($peran === 'pendamping_pkl') {
+                    throw new DomainException('Peran pendamping PKL hanya berlaku untuk pengajuan PKL/Magang.');
+                }
+                $catatan = null;
             }
             if (!in_array($pj['status'], ['disetujui', 'ditempatkan'], true)) throw new DomainException('Pengajuan belum disetujui.');
             $h = Database::one('SELECT id, user_id FROM hakim WHERE id = ? AND aktif = 1', [$hakimId]);
             if (!$h) throw new DomainException('Hakim tidak ditemukan.');
 
-            Database::run('INSERT INTO penugasan_hakim (pengajuan_id, hakim_id, peran, ditunjuk_oleh) VALUES (?,?,?,?)',
-                [$id, $hakimId, $peran, $petugasId]);
+            Database::run('INSERT INTO penugasan_hakim (pengajuan_id, hakim_id, peran, ditunjuk_oleh, catatan) VALUES (?,?,?,?,?)',
+                [$id, $hakimId, $peran, $petugasId, $catatan]);
             if ($pj['status'] === 'disetujui' && $pj['jenis'] !== 'pkl_magang') {
                 self::ubahStatus($id, 'disetujui', 'ditempatkan', $petugasId, 'Hakim ditunjuk');
             }
 
             if ($pj['pemohon_id'] !== null) {
-                self::notif((int) $pj['pemohon_id'], $id, 'Hakim telah ditunjuk', 'Peran: ' . $peran);
+                $judulNotifikasi = $peran === 'pendamping_pkl'
+                    ? 'Hakim pendamping PKL / Magang ditunjuk'
+                    : 'Hakim telah ditunjuk';
+                $pesanNotifikasi = $peran === 'pendamping_pkl'
+                    ? 'Bidang pendampingan: ' . $permintaan['bidang_pendampingan']
+                    : 'Peran: ' . $peran;
+                self::notif((int) $pj['pemohon_id'], $id, $judulNotifikasi, $pesanNotifikasi);
             }
-            if ($h['user_id']) self::notif((int) $h['user_id'], $id, 'Penunjukan sebagai ' . $peran, $pj['judul']);
+            if ($h['user_id']) {
+                $peranNotifikasi = $peran === 'pendamping_pkl' ? 'pendamping PKL / Magang' : $peran;
+                self::notif((int) $h['user_id'], $id, 'Penunjukan sebagai ' . $peranNotifikasi, $pj['judul']);
+            }
         });
     }
 
@@ -652,8 +675,18 @@ final class PengajuanService
     private static function simpanDetail(int $id, string $jenis, array $d): void
     {
         match ($jenis) {
-            'pkl_magang' => Database::run('INSERT INTO pengajuan_pkl (pengajuan_id, jenjang, unit_diminta_id) VALUES (?,?,?)',
-                [$id, $d['jenjang'] ?? 's1', $d['unit_diminta_id'] ?? null]),
+            'pkl_magang' => Database::run(
+                'INSERT INTO pengajuan_pkl
+                    (pengajuan_id, jenjang, unit_diminta_id, butuh_pendampingan_hakim, bidang_pendampingan)
+                 VALUES (?,?,?,?,?)',
+                [
+                    $id,
+                    $d['jenjang'] ?? 's1',
+                    $d['unit_diminta_id'] ?? null,
+                    !empty($d['butuh_pendampingan_hakim']) ? 1 : 0,
+                    $d['bidang_pendampingan'] ?? null,
+                ]
+            ),
             'penelitian_riset' => Database::run('INSERT INTO pengajuan_riset (pengajuan_id, bidang_penelitian, jenjang, rumusan_masalah, metode_penelitian) VALUES (?,?,?,?,?)',
                 [$id, $d['bidang_penelitian'] ?? null, $d['jenjang'] ?? 's1', $d['rumusan_masalah'] ?? null, $d['metode_penelitian'] ?? null]),
             'skripsi_ta' => Database::run('INSERT INTO pengajuan_skripsi (pengajuan_id, bidang_id, jenjang, rumusan_masalah, metode_penelitian, dosen_pembimbing, hakim_diminta_id) VALUES (?,?,?,?,?,?,?)',
